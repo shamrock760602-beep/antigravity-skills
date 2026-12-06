@@ -1,0 +1,25 @@
+---
+name: workflow-pstack-dev
+description: PStack 嚴謹軟體工程開發與架構治理流程（需求詰問、邊界架構、測試驅動開發、資料防損與爆炸半徑驗收）。
+---
+# PStack 嚴謹軟體開發團隊流程（Level 5）
+## 1. [Trigger & Schedule] 觸發與排程介面
+- **手動／排程觸發**：收到開發、重構或部署需求即啟動 4 階段流水線；`Unattended Mode` 定時執行回歸與 E2E 巡檢，綠燈僅寫日誌，退件逾 3 次才通報。
+## 2. [Input Contract] 輸入契約與黃金範本
+- **參數與範本**：須具專案路徑、驗收標準與部署環境（缺漏即由 `interrogate` 停機確認）；開工 100% 對齊 `./references/GOLD_STANDARD.md`（複製舊版技術債次數 = 0）。
+## 3. [Execution SOP] 標準執行程序
+```mermaid
+graph LR
+    A[1. 需求詰問 interrogate] --> B[2. 架構 architect + pm-boundary-governance]
+    B --> C[3. TDD tdd + accidental-data-loss-prevention]
+    C --> Gate{check_quality_gate.py --mode code + E2E}
+    Gate -->|EXIT_CODE=2| C
+    Gate -->|EXIT_CODE=0| D[4. 獨立驗收 blast-radius + show-me-your-work]
+    D -->|FAIL 上限3次| C
+    D -->|PASS| End([安全交付])
+```
+## 4. [Independent Audit Gate] 獨立退回檢查迴圈
+- **機械門禁**：執行專案測試、`run_e2e.py` 及 `check_quality_gate.py --mode code`，`EXIT_CODE=2` 自動退回。
+- **雙樞驗收**：輸出 `.handoff_state.json`，由零歷史 `skill-independent-auditor` 比對 `GOLD_STANDARD.md`、變更清單與 `gate_report.json`（上限 3 次）。
+## 5. [Human Decision Payload] 人類決策交付物
+- 摘要（≤ 3 點）、測試與爆炸半徑證據、`VERDICT: PASS ✅` 結論及部署／合併拍板選項。

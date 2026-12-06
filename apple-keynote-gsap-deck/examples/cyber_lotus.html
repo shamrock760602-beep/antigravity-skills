@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER LOTUS // FUTURE BLOOM</title>
+  <style>
+    :root {
+      --bg: #030508;
+      --cyan: #00f3ff;
+      --cyan-dim: rgba(0, 243, 255, 0.22);
+      --orange: #ff5500;
+      --orange-bright: #ff8800;
+      --orange-dim: rgba(255, 85, 0, 0.25);
+      --white: #e8fcff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #000;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-family: "Rajdhani", "Orbitron", "Segoe UI", "SF Pro Display", monospace, sans-serif;
+      color: var(--cyan);
+      user-select: none;
+    }
+
+    /* 嚴格 16:9 畫布容器 */
+    .stage-wrap {
+      position: relative;
+      width: min(100vw, 177.778vh);
+      height: min(56.25vw, 100vh);
+      background: radial-gradient(circle at 50% 44%, #09131c 0%, #030508 58%, #000000 100%);
+      overflow: hidden;
+      border: 1px solid rgba(0, 243, 255, 0.14);
+      box-shadow: 0 0 80px rgba(0, 243, 255, 0.08);
+    }
+
+    /* 細微工程網格背景 */
+    .stage-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 共用向量繪製設定 */
+    .draw-cyan {
+      fill: none;
+      stroke: var(--cyan);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .draw-orange {
+      fill: none;
+      stroke: var(--orange);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .petal-fill-cyan {
+      fill: rgba(0, 243, 255, 0.035);
+      transition: fill 0.3s;
+    }
+
+    .petal-fill-orange {
+      fill: rgba(255, 85, 0, 0.045);
+    }
+
+    /* 控制列與時間軸 HUD */
+    .hud-controls {
+      position: absolute;
+      bottom: 2.2%;
+      left: 3%;
+      right: 3%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: rgba(0, 243, 255, 0.75);
+      z-index: 10;
+    }
+
+    .btn {
+      background: rgba(0, 243, 255, 0.06);
+      border: 1px solid rgba(0, 243, 255, 0.45);
+      color: var(--cyan);
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(0, 243, 255, 0.2);
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+    }
+
+    .timeline-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(0, 243, 255, 0.14);
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .timeline-progress {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--orange));
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .phase-markers {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .phase-markers span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <svg id="lotus-svg" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- 電光青與螢光橙霓虹發光濾鏡 -->
+        <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4" result="blur1" />
+          <feGaussianBlur stdDeviation="10" result="blur2" />
+          <feMerge>
+            <feMergeNode in="blur2" />
+            <feMergeNode in="blur1" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <filter id="glow-orange" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="5" result="blur1" />
+          <feGaussianBlur stdDeviation="14" result="blur2" />
+          <feMerge>
+            <feMergeNode in="blur2" />
+            <feMergeNode in="blur1" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <filter id="glow-core" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="8" result="b1" />
+          <feGaussianBlur stdDeviation="24" result="b2" />
+          <feMerge>
+            <feMergeNode in="b2" />
+            <feMergeNode in="b1" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <radialGradient id="core-grad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="35%" stop-color="#ffaa00" />
+          <stop offset="70%" stop-color="#ff5500" />
+          <stop offset="100%" stop-color="#ff5500" stop-opacity="0" />
+        </radialGradient>
+
+        <linearGradient id="blade-cyan-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.22" />
+          <stop offset="50%" stop-color="#00f3ff" stop-opacity="0.06" />
+          <stop offset="100%" stop-color="#00f3ff" stop-opacity="0.0" />
+        </linearGradient>
+
+        <linearGradient id="blade-orange-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ff5500" stop-opacity="0.26" />
+          <stop offset="60%" stop-color="#ff5500" stop-opacity="0.07" />
+          <stop offset="100%" stop-color="#ff5500" stop-opacity="0.0" />
+        </linearGradient>
+
+        <!-- 外層大型機械花瓣模板 (錨點於 0,0 即蓮花基座中心) -->
+        <g id="outer-petal-tpl">
+          <!-- 花瓣半透明裝甲底色 (綻放時顯現) -->
+          <path class="petal-fill" fill="url(#blade-cyan-grad)"
+            d="M 0,0 L -62,-95 L -82,-225 L -42,-330 L 0,-385 L 42,-330 L 82,-225 L 62,-95 Z" />
+          <!-- 外框主裝甲線 (電光青) -->
+          <path class="draw-path draw-cyan" stroke-width="2.4" filter="url(#glow-cyan)"
+            d="M 0,0 L -62,-95 L -82,-225 L -42,-330 L 0,-385 L 42,-330 L 82,-225 L 62,-95 Z" />
+          <!-- 內部幾何結構肋條 (電光青) -->
+          <path class="draw-path draw-cyan" stroke-width="1.3" opacity="0.85"
+            d="M 0,-18 L 0,-365 M -62,-95 L 0,-165 L 62,-95 M -82,-225 L 0,-285 L 82,-225 M -42,-330 L 0,-210 L 42,-330" />
+          <!-- 機械電路與能量導管 (螢光橙) -->
+          <path class="draw-path draw-orange" stroke-width="1.6" filter="url(#glow-orange)"
+            d="M -26,-65 L -46,-210 L -18,-315 M 26,-65 L 46,-210 L 18,-315 M 0,-110 L -28,-160 M 0,-110 L 28,-160" />
+          <!-- 節點鉚釘 -->
+          <circle class="draw-node" cx="0" cy="-285" r="3.5" fill="#030508" stroke="#00f3ff" stroke-width="2" />
+          <circle class="draw-node" cx="-46" cy="-210" r="3" fill="#030508" stroke="#ff5500" stroke-width="2" />
+          <circle class="draw-node" cx="46" cy="-210" r="3" fill="#030508" stroke="#ff5500" stroke-width="2" />
+        </g>
+
+        <!-- 中層銳角機械花瓣模板 -->
+        <g id="mid-petal-tpl">
+          <path class="petal-fill" fill="url(#blade-orange-grad)"
+            d="M 0,0 L -46,-82 L -60,-195 L -26,-282 L 0,-325 L 26,-282 L 60,-195 L 46,-82 Z" />
+          <path class="draw-path draw-orange" stroke-width="2.2" filter="url(#glow-orange)"
+            d="M 0,0 L -46,-82 L -60,-195 L -26,-282 L 0,-325 L 26,-282 L 60,-195 L 46,-82 Z" />
+          <path class="draw-path draw-cyan" stroke-width="1.4" filter="url(#glow-cyan)"
+            d="M 0,-25 L 0,-305 M -46,-82 L -20,-245 L 0,-275 L 20,-245 L 46,-82 M -34,-145 L 34,-145" />
+          <circle class="draw-node" cx="0" cy="-195" r="3.5" fill="#030508" stroke="#ff5500" stroke-width="2" />
+        </g>
+
+        <!-- 內層精密核心護瓣模板 -->
+        <g id="inner-petal-tpl">
+          <path class="petal-fill" fill="url(#blade-cyan-grad)"
+            d="M 0,0 L -32,-68 L -38,-155 L 0,-242 L 38,-155 L 32,-68 Z" />
+          <path class="draw-path draw-cyan" stroke-width="2" filter="url(#glow-cyan)"
+            d="M 0,0 L -32,-68 L -38,-155 L 0,-242 L 38,-155 L 32,-68 Z" />
+          <path class="draw-path draw-orange" stroke-width="1.5"
+            d="M 0,-20 L 0,-215 M -20,-85 L 0,-135 L 20,-85 M -22,-145 L 0,-185 L 22,-145" />
+        </g>
+      </defs>
+
+      <!-- ================= 1. 背景幾何測距儀與機械骨架 (0~4s 繪製) ================= -->
+      <g id="hud-grid" transform="translate(960, 475)">
+        <!-- 外圍大測量環 -->
+        <circle class="draw-path draw-cyan" cx="0" cy="0" r="410" stroke-width="1" opacity="0.32" />
+        <circle class="draw-path draw-cyan" cx="0" cy="0" r="392" stroke-width="1.2" stroke-dasharray="6 14" opacity="0.45" />
+        <circle class="draw-path draw-orange" cx="0" cy="0" r="340" stroke-width="1" opacity="0.28" />
+        <!-- 八角幾何構圖框 -->
+        <polygon class="draw-path draw-cyan" points="0,-410 290,-290 410,0 290,290 0,410 -290,290 -410,0 -290,-290" stroke-width="0.9" opacity="0.22" />
+        <!-- 十字基準軸與對角導引線 -->
+        <path class="draw-path draw-cyan" stroke-width="1" opacity="0.3"
+          d="M -520,0 L -140,0 M 140,0 L 520,0 M 0,-445 L 0,-140 M 0,140 L 0,340 M -310,-310 L -110,-110 M 310,-310 L 110,-110" />
+        <!-- 左右兩側科技刻度裝飾 -->
+        <path class="draw-path draw-orange" stroke-width="1.8" opacity="0.65"
+          d="M -470,-60 L -495,-40 L -495,40 L -470,60 M 470,-60 L 495,-40 L 495,40 L 470,60" />
+        <path class="draw-path draw-cyan" stroke-width="1.4" opacity="0.5"
+          d="M -455,-30 L -455,30 M 455,-30 L 455,30" />
+      </g>
+
+      <!-- ================= 2. 賽博機械蓮花主體 (錨點 960, 560) ================= -->
+      <g id="lotus-assembly" transform="translate(960, 560)">
+
+        <!-- 背景能量擴散波紋 (4~8s 綻放時向外脈衝) -->
+        <g id="bloom-waves" transform="translate(0, -85)" opacity="0">
+          <circle id="wave-1" cx="0" cy="0" r="90" fill="none" stroke="#00f3ff" stroke-width="2" opacity="0.6" />
+          <circle id="wave-2" cx="0" cy="0" r="90" fill="none" stroke="#ff5500" stroke-width="1.5" opacity="0.5" />
+        </g>
+
+        <!-- 外層花瓣群 (共 7 瓣：中央 + 左右對稱 3 對) -->
+        <g id="outer-layer">
+          <g class="petal-unit" data-layer="outer" data-side="-3" data-fold="-8" data-bloom="-78"><use href="#outer-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="outer" data-side="3"  data-fold="8"  data-bloom="78"><use href="#outer-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="outer" data-side="-2" data-fold="-5" data-bloom="-52"><use href="#outer-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="outer" data-side="2"  data-fold="5"  data-bloom="52"><use href="#outer-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="outer" data-side="-1" data-fold="-2.5" data-bloom="-26"><use href="#outer-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="outer" data-side="1"  data-fold="2.5"  data-bloom="26"><use href="#outer-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="outer" data-side="0"  data-fold="0"  data-bloom="0"><use href="#outer-petal-tpl" /></g>
+        </g>
+
+        <!-- 中層花瓣群 (共 6 瓣：交錯展開) -->
+        <g id="mid-layer">
+          <g class="petal-unit" data-layer="mid" data-side="-3" data-fold="-6" data-bloom="-64"><use href="#mid-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="mid" data-side="3"  data-fold="6"  data-bloom="64"><use href="#mid-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="mid" data-side="-2" data-fold="-3.5" data-bloom="-39"><use href="#mid-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="mid" data-side="2"  data-fold="3.5"  data-bloom="39"><use href="#mid-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="mid" data-side="-1" data-fold="-1.2" data-bloom="-14"><use href="#mid-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="mid" data-side="1"  data-fold="1.2"  data-bloom="14"><use href="#mid-petal-tpl" /></g>
+        </g>
+
+        <!-- ================= 3. 中央精密齒輪組與發光能量核心 (4~8s 顯露並動態旋轉) ================= -->
+        <!-- 核心位置設於花瓣懷抱中心 (0, -95) -->
+        <g id="core-system" transform="translate(0, -95)">
+          <!-- 外圈精密機械齒輪 (順時針旋轉) -->
+          <g id="gear-outer">
+            <path id="gear-outer-path" class="draw-path draw-cyan" stroke-width="2" filter="url(#glow-cyan)" d="" />
+            <circle class="draw-path draw-cyan" cx="0" cy="0" r="88" stroke-width="1.4" />
+            <!-- 齒輪內支撐骨架 -->
+            <path class="draw-path draw-cyan" stroke-width="1.5" opacity="0.75"
+              d="M 0,-88 L 0,-56 M 0,88 L 0,56 M -88,0 L -56,0 M 88,0 L 56,0
+                 M -62,-62 L -40,-40 M 62,-62 L 40,-40 M -62,62 L -40,40 M 62,62 L 40,40" />
+          </g>
+
+          <!-- 中圈反向棘輪與刻度環 (逆時針高速旋轉) -->
+          <g id="gear-mid">
+            <path id="gear-mid-path" class="draw-path draw-orange" stroke-width="2" filter="url(#glow-orange)" d="" />
+            <circle class="draw-path draw-orange" cx="0" cy="0" r="56" stroke-width="1.5" />
+          </g>
+
+          <!-- 衛星行星齒輪組 (3 顆繞核旋轉的小齒輪) -->
+          <g id="planetary-carrier">
+            <g transform="translate(0, -72)">
+              <g class="planet-gear">
+                <circle cx="0" cy="0" r="13" fill="#030508" stroke="#ff5500" stroke-width="2" />
+                <path stroke="#00f3ff" stroke-width="1.6" d="M -9,0 L 9,0 M 0,-9 L 0,9" />
+              </g>
+            </g>
+            <g transform="rotate(120) translate(0, -72)">
+              <g class="planet-gear">
+                <circle cx="0" cy="0" r="13" fill="#030508" stroke="#ff5500" stroke-width="2" />
+                <path stroke="#00f3ff" stroke-width="1.6" d="M -9,0 L 9,0 M 0,-9 L 0,9" />
+              </g>
+            </g>
+            <g transform="rotate(240) translate(0, -72)">
+              <g class="planet-gear">
+                <circle cx="0" cy="0" r="13" fill="#030508" stroke="#ff5500" stroke-width="2" />
+                <path stroke="#00f3ff" stroke-width="1.6" d="M -9,0 L 9,0 M 0,-9 L 0,9" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 發光能量核心 (4~8s 點亮並強烈脈動) -->
+          <g id="energy-core" opacity="0">
+            <!-- 外圍光暈 -->
+            <circle id="core-aura" cx="0" cy="0" r="58" fill="url(#core-grad)" filter="url(#glow-core)" />
+            <!-- 神聖幾何六芒能量場 -->
+            <g id="core-geometry">
+              <polygon points="0,-38 33,19 -33,19" fill="rgba(255, 85, 0, 0.2)" stroke="#ff8800" stroke-width="2" filter="url(#glow-orange)" />
+              <polygon points="0,38 33,-19 -33,-19" fill="rgba(0, 243, 255, 0.2)" stroke="#00f3ff" stroke-width="2" filter="url(#glow-cyan)" />
+            </g>
+            <!-- 中央高熱反應爐心 -->
+            <circle id="core-nucleus" cx="0" cy="0" r="18" fill="#ffffff" stroke="#00f3ff" stroke-width="3" filter="url(#glow-cyan)" />
+            <circle cx="0" cy="0" r="8" fill="#ff5500" />
+          </g>
+        </g>
+
+        <!-- 內層護瓣群 (共 5 瓣：4~8s 由緊閉滑開以露出核心) -->
+        <g id="inner-layer">
+          <g class="petal-unit" data-layer="inner" data-side="-2" data-fold="-4" data-bloom="-48"><use href="#inner-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="inner" data-side="2"  data-fold="4"  data-bloom="48"><use href="#inner-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="inner" data-side="-1" data-fold="-2" data-bloom="-24"><use href="#inner-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="inner" data-side="1"  data-fold="2"  data-bloom="24"><use href="#inner-petal-tpl" /></g>
+          <g class="petal-unit" data-layer="inner" data-side="0"  data-fold="0"  data-bloom="0"><use href="#inner-petal-tpl" /></g>
+        </g>
+
+        <!-- 蓮花機械底座托盤 (Pedestal) -->
+        <g id="lotus-pedestal">
+          <!-- 底座裝甲填充 -->
+          <path class="petal-fill" fill="rgba(3, 5, 8, 0.9)"
+            d="M -145,0 L -95,42 L 95,42 L 145,0 L 75,-22 L -75,-22 Z" />
+          <!-- 底座外框與機械折線 -->
+          <path class="draw-path draw-cyan" stroke-width="2.6" filter="url(#glow-cyan)"
+            d="M -185,0 L -145,0 L -95,42 L 95,42 L 145,0 L 185,0 M -145,0 L -75,-22 L 75,-22 L 145,0" />
+          <path class="draw-path draw-orange" stroke-width="2" filter="url(#glow-orange)"
+            d="M -110,12 L -75,28 L 75,28 L 110,12 M 0,-22 L 0,68 M -48,42 L -68,62 M 48,42 L 68,62" />
+          <!-- 底部能量注入管線 -->
+          <path class="draw-path draw-cyan" stroke-width="1.6"
+            d="M -28,42 L -28,85 L 0,105 L 28,85 L 28,42 M 0,68 L 0,130" />
+          <circle class="draw-node" cx="0" cy="10" r="6" fill="#030508" stroke="#ff5500" stroke-width="2.5" />
+          <circle class="draw-node" cx="-75" cy="10" r="4" fill="#030508" stroke="#00f3ff" stroke-width="2" />
+          <circle class="draw-node" cx="75" cy="10" r="4" fill="#030508" stroke="#00f3ff" stroke-width="2" />
+        </g>
+      </g>
+
+      <!-- ================= 4. 下方標題『FUTURE BLOOM』(8~10s 平滑滑入 + 浮動微動態) ================= -->
+      <g id="title-group" transform="translate(960, 875)" opacity="0">
+        <!-- 標題外框裝飾線 -->
+        <path stroke="#00f3ff" stroke-width="1.5" fill="none" opacity="0.7"
+          d="M -380,-42 L -410,-42 L -425,-22 L -425,22 L -410,42 L -380,42
+             M 380,-42 L 410,-42 L 425,-22 L 425,22 L 410,42 L 380,42" />
+        <line id="title-line-left" x1="-350" y1="0" x2="-270" y2="0" stroke="#ff5500" stroke-width="2.5" filter="url(#glow-orange)" />
+        <line id="title-line-right" x1="270" y1="0" x2="350" y2="0" stroke="#ff5500" stroke-width="2.5" filter="url(#glow-orange)" />
+
+        <!-- 主標題文字 -->
+        <text x="0" y="16"
+          text-anchor="middle"
+          fill="#e8fcff"
+          stroke="#00f3ff"
+          stroke-width="1"
+          font-size="56"
+          font-weight="700"
+          letter-spacing="22"
+          filter="url(#glow-cyan)">FUTURE BLOOM</text>
+
+        <!-- 副標題裝飾文字 -->
+        <text x="0" y="54"
+          text-anchor="middle"
+          fill="#ff7700"
+          font-size="14"
+          font-weight="600"
+          letter-spacing="10"
+          opacity="0.9">CYBERNETIC BOTANICAL GENESIS // SYS.09</text>
+      </g>
+    </svg>
+
+    <!-- 底部微型時間軸與重播控制 -->
+    <div class="hud-controls">
+      <button class="btn" id="replay-btn">REPLAY [SPACE]</button>
+      <div class="timeline-bar" id="timeline-bar" title="點擊跳轉時間軸">
+        <div class="timeline-progress" id="timeline-progress"></div>
+        <div class="phase-markers">
+          <span style="left: 40%" title="4.0s: 漸進綻放"></span>
+          <span style="left: 80%" title="8.0s: 標題滑入"></span>
+        </div>
+      </div>
+      <span id="time-readout">00.00s / 10.00s [PHASE 1: WIREFRAME]</span>
+    </div>
+  </div>
+
+  <script>
+    // ====== 1. 動態生成高精準度 SVG 齒輪路徑 ======
+    function createGearPath(outerR, innerR, teeth) {
+      let d = "";
+      const step = (Math.PI * 2) / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.18;
+        const a2 = a0 + step * 0.32;
+        const a3 = a0 + step * 0.68;
+        const a4 = a0 + step * 0.82;
+
+        const p = (r, a) => `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
+        d += (i === 0 ? `M ${p(innerR, a0)} ` : `L ${p(innerR, a0)} `);
+        d += `L ${p(innerR, a1)} L ${p(outerR, a2)} L ${p(outerR, a3)} L ${p(innerR, a4)} `;
+      }
+      return d + "Z";
+    }
+
+    document.getElementById("gear-outer-path").setAttribute("d", createGearPath(106, 94, 24));
+    document.getElementById("gear-mid-path").setAttribute("d", createGearPath(68, 59, 16));
+
+    // ====== 2. 數學緩動函數 (Smooth Easing) ======
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const norm = (t, start, end) => clamp((t - start) / (end - start), 0, 1);
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    function easeOutBack(x) {
+      const c1 = 1.45;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    }
+
+    // ====== 3. 初始化所有向量線條的 Dasharray 描邊動畫參數 ======
+    const svg = document.getElementById("lotus-svg");
+    const drawPaths = Array.from(svg.querySelectorAll(".draw-path"));
+    const petalFills = Array.from(svg.querySelectorAll(".petal-fill"));
+    const drawNodes = Array.from(svg.querySelectorAll(".draw-node"));
+
+    const pathMeta = drawPaths.map((path, idx) => {
+      let len = 300;
+      try {
+        len = path.getTotalLength();
+      } catch (e) {}
+      path.style.strokeDasharray = `${len}`;
+      path.style.strokeDashoffset = `${len}`;
+
+      // 依所屬區塊安排 0~4 秒內的描邊交錯時間 (Stagger)
+      let start = 0.0;
+      let end = 3.8;
+      if (path.closest("#hud-grid")) {
+        start = 0.0;
+        end = 2.0;
+      } else if (path.closest("#lotus-pedestal")) {
+        start = 0.25;
+        end = 2.4;
+      } else if (path.closest("#core-system")) {
+        start = 0.8;
+        end = 3.3;
+      } else if (path.closest("#inner-layer")) {
+        start = 1.0;
+        end = 3.5;
+      } else if (path.closest("#mid-layer")) {
+        start = 1.3;
+        end = 3.75;
+      } else if (path.closest("#outer-layer")) {
+        start = 1.5 + (idx % 5) * 0.08;
+        end = 3.95;
+      }
+      return { el: path, len, start, end };
+    });
+
+    // 整理花瓣單元
+    const petals = Array.from(svg.querySelectorAll(".petal-unit")).map((el) => ({
+      el,
+      layer: el.dataset.layer,
+      side: parseFloat(el.dataset.side || "0"),
+      foldAngle: parseFloat(el.dataset.fold || "0"),
+      bloomAngle: parseFloat(el.dataset.bloom || "0"),
+    }));
+
+    // 取得關鍵動態元素
+    const gearOuter = document.getElementById("gear-outer");
+    const gearMid = document.getElementById("gear-mid");
+    const planetaryCarrier = document.getElementById("planetary-carrier");
+    const planetGears = Array.from(svg.querySelectorAll(".planet-gear"));
+    const energyCore = document.getElementById("energy-core");
+    const coreAura = document.getElementById("core-aura");
+    const coreGeometry = document.getElementById("core-geometry");
+    const coreNucleus = document.getElementById("core-nucleus");
+    const bloomWaves = document.getElementById("bloom-waves");
+    const wave1 = document.getElementById("wave-1");
+    const wave2 = document.getElementById("wave-2");
+    const titleGroup = document.getElementById("title-group");
+    const titleLineLeft = document.getElementById("title-line-left");
+    const titleLineRight = document.getElementById("title-line-right");
+
+    const timelineProgress = document.getElementById("timeline-progress");
+    const timeReadout = document.getElementById("time-readout");
+    const timelineBar = document.getElementById("timeline-bar");
+    const replayBtn = document.getElementById("replay-btn");
+
+    const TOTAL_DURATION = 10.0; // 10 秒完整動畫
+    let startTime = performance.now();
+    let isScrubbing = false;
+    let manualTime = 0;
+
+    // ====== 4. 主渲染迴圈 (依據秒數 t 驅動 3 大階段) ======
+    function renderAtTime(t) {
+      // 更新底部 HUD 進度條
+      const pct = clamp(t / TOTAL_DURATION, 0, 1) * 100;
+      timelineProgress.style.width = `${pct.toFixed(2)}%`;
+
+      let phaseLabel = "PHASE 1: WIREFRAME DRAWING";
+      if (t >= 4 && t < 8) phaseLabel = "PHASE 2: MECHANICAL BLOOM";
+      else if (t >= 8) phaseLabel = "PHASE 3: FUTURE BLOOM";
+      timeReadout.textContent = `${t.toFixed(2).padStart(5, "0")}s / 10.00s [${phaseLabel}]`;
+
+      // ---------------------------------------------------------
+      // 【階段一：0 ~ 4 秒】向量描邊繪製 (Path Drawing / Dasharray)
+      // ---------------------------------------------------------
+      for (let i = 0; i < pathMeta.length; i++) {
+        const item = pathMeta[i];
+        const p = easeInOutCubic(norm(t, item.start, item.end));
+        item.el.style.strokeDashoffset = `${item.len * (1 - p)}`;
+        item.el.style.opacity = p > 0.01 ? "1" : "0";
+      }
+
+      // 節點鉚釘於 2.2 ~ 3.8 秒浮現
+      const nodeAlpha = easeOutCubic(norm(t, 2.2, 3.8));
+      for (let i = 0; i < drawNodes.length; i++) {
+        drawNodes[i].style.opacity = `${nodeAlpha}`;
+      }
+
+      // 花瓣半透明裝甲面於 3.6 ~ 5.5 秒漸顯
+      const fillAlpha = easeInOutCubic(norm(t, 3.6, 5.5));
+      for (let i = 0; i < petalFills.length; i++) {
+        petalFills[i].style.opacity = `${fillAlpha}`;
+      }
+
+      // ---------------------------------------------------------
+      // 【階段二：4 ~ 8 秒】花瓣層層滑開、露出發光核心、齒輪旋轉
+      // ---------------------------------------------------------
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        // 外層先開 (4.0~6.8s)，中層次之 (4.35~7.2s)，內層最後滑開露出核心 (4.7~7.6s)
+        let layerDelay = 0;
+        if (p.layer === "mid") layerDelay = 0.35;
+        if (p.layer === "inner") layerDelay = 0.7;
+
+        const sideDelay = Math.abs(p.side) * 0.08;
+        const startT = 4.0 + layerDelay + sideDelay;
+        const endT = startT + 2.5;
+
+        const bloomProgress = easeOutBack(norm(t, startT, endT));
+        // 8 秒後加入輕微的機械呼吸浮動
+        const postFloat =
+          t > 6.5
+            ? Math.sin((t - 6.5) * 2.2 + p.side) * 1.15 * norm(t, 6.5, 8.0)
+            : 0;
+
+        const currentAngle =
+          p.foldAngle + (p.bloomAngle - p.foldAngle) * bloomProgress + postFloat;
+
+        // 花瓣滑開時伴隨向外與向上的機械位移展開感
+        const slideX = Math.sin((currentAngle * Math.PI) / 180) * 26 * norm(t, 4.0, 7.0);
+        const slideY =
+          p.layer === "inner"
+            ? -18 * easeInOutCubic(norm(t, 4.6, 7.4))
+            : -6 * easeInOutCubic(norm(t, 4.0, 6.8));
+
+        p.el.setAttribute(
+          "transform",
+          `translate(${slideX.toFixed(2)}, ${slideY.toFixed(2)}) rotate(${currentAngle.toFixed(2)})`
+        );
+      }
+
+      // 齒輪組動態旋轉 (4 秒開始加速啟動，並持續運轉至 10 秒)
+      const gearSpinProgress = easeInOutCubic(norm(t, 3.8, 5.2));
+      const spinTime = Math.max(0, t - 3.8);
+      const outerAngle = spinTime * 34 * gearSpinProgress;
+      const midAngle = -spinTime * 58 * gearSpinProgress;
+      const carrierAngle = spinTime * 22 * gearSpinProgress;
+      const planetSelfAngle = -spinTime * 110 * gearSpinProgress;
+
+      gearOuter.setAttribute("transform", `rotate(${outerAngle.toFixed(2)})`);
+      gearMid.setAttribute("transform", `rotate(${midAngle.toFixed(2)})`);
+      planetaryCarrier.setAttribute("transform", `rotate(${carrierAngle.toFixed(2)})`);
+      for (let i = 0; i < planetGears.length; i++) {
+        planetGears[i].setAttribute("transform", `rotate(${planetSelfAngle.toFixed(2)})`);
+      }
+
+      // 發光能量核心顯露與脈動 (4.4 ~ 6.6 秒點亮放大)
+      const coreReveal = easeOutBack(norm(t, 4.4, 6.4));
+      const coreAlpha = easeInOutCubic(norm(t, 4.3, 5.6));
+      const pulse = t > 4.4 ? 1 + Math.sin((t - 4.4) * 5.5) * 0.08 : 1;
+      const coreScale = Math.max(0.001, coreReveal * pulse);
+
+      energyCore.setAttribute("opacity", coreAlpha.toFixed(3));
+      energyCore.setAttribute("transform", `scale(${coreScale.toFixed(3)})`);
+      coreGeometry.setAttribute("transform", `rotate(${(spinTime * -45).toFixed(2)})`);
+      coreAura.setAttribute("r", (54 + Math.sin(t * 7) * 6).toFixed(2));
+      coreNucleus.setAttribute("r", (17 + Math.cos(t * 9) * 2.2).toFixed(2));
+
+      // 綻放能量波紋擴散 (4.8 ~ 8.0 秒)
+      if (t >= 4.6) {
+        const w1 = (t - 4.6) % 2.6;
+        const w1Norm = clamp(w1 / 2.6, 0, 1);
+        wave1.setAttribute("r", (70 + w1Norm * 310).toFixed(1));
+        wave1.setAttribute("opacity", ((1 - w1Norm) * 0.55).toFixed(3));
+
+        const w2 = (t - 5.3 + 2.6) % 2.6;
+        const w2Norm = clamp(w2 / 2.6, 0, 1);
+        wave2.setAttribute("r", (70 + w2Norm * 310).toFixed(1));
+        wave2.setAttribute("opacity", ((1 - w2Norm) * 0.45).toFixed(3));
+
+        bloomWaves.setAttribute("opacity", norm(t, 4.6, 5.2).toFixed(2));
+      } else {
+        bloomWaves.setAttribute("opacity", "0");
+      }
+
+      // ---------------------------------------------------------
+      // 【階段三：8 ~ 10 秒】標題『FUTURE BLOOM』平滑滑入與浮動微動態
+      // ---------------------------------------------------------
+      const titleProgress = easeOutCubic(norm(t, 8.0, 9.1));
+      // 8.6 秒後進入平滑上下浮動微動態 (Floating Micro-motion)
+      const floatOffset = t >= 8.0 ? Math.sin((t - 8.0) * 3.6) * 5.5 * norm(t, 8.3, 9.2) : 0;
+      const slideUpY = 875 + (1 - titleProgress) * 42 + floatOffset;
+
+      titleGroup.setAttribute("opacity", titleProgress.toFixed(3));
+      titleGroup.setAttribute("transform", `translate(960, ${slideUpY.toFixed(2)})`);
+
+      // 標題兩側螢光橙能量線向外延展
+      const lineExtend = easeOutCubic(norm(t, 8.15, 9.3));
+      titleLineLeft.setAttribute("x1", (-270 - 95 * lineExtend).toFixed(1));
+      titleLineRight.setAttribute("x2", (270 + 95 * lineExtend).toFixed(1));
+    }
+
+    // ====== 5. 動畫計時器與互動控制 ======
+    function tick(now) {
+      if (!isScrubbing) {
+        const elapsed = (now - startTime) / 1000;
+        // 播滿 10 秒後停留在第 10 秒狀態並維持微動態，或可按空白鍵重播
+        if (elapsed <= TOTAL_DURATION) {
+          manualTime = elapsed;
+          renderAtTime(elapsed);
+        } else {
+          // 10 秒後保持在結尾並維持呼吸與齒輪微動態
+          const loopTail = 9.2 + ((elapsed - 9.2) % 0.8);
+          renderAtTime(loopTail);
+          timelineProgress.style.width = "100%";
+          timeReadout.textContent = "10.00s / 10.00s [COMPLETED // PRESS SPACE TO REPLAY]";
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function restartAnimation() {
+      isScrubbing = false;
+      startTime = performance.now();
+    }
+
+    replayBtn.addEventListener("click", restartAnimation);
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        restartAnimation();
+      }
+    });
+
+    // 支援點擊時間軸任意預覽 0~10 秒各階段
+    function scrubTo(clientX) {
+      const rect = timelineBar.getBoundingClientRect();
+      const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+      manualTime = ratio * TOTAL_DURATION;
+      startTime = performance.now() - manualTime * 1000;
+      renderAtTime(manualTime);
+    }
+
+    timelineBar.addEventListener("pointerdown", (e) => {
+      isScrubbing = true;
+      scrubTo(e.clientX);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (isScrubbing) scrubTo(e.clientX);
+    });
+    window.addEventListener("pointerup", () => {
+      if (isScrubbing) {
+        isScrubbing = false;
+        startTime = performance.now() - manualTime * 1000;
+      }
+    });
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

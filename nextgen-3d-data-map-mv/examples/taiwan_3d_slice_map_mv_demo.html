@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEXT GEN 3D 垂直切片音場數據地圖 &amp; 165 BPM 程式動畫引擎</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #030508;
+      --panel: rgba(10, 15, 25, 0.82);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #00e5ff;
+      --accent-2: #ff4081;
+      --chip-bg: rgba(255, 255, 255, 0.07);
+      --chip-active: rgba(0, 229, 255, 0.22);
+      --glow-c: rgba(0, 229, 255, 0.45);
+    }
+
+    body.light {
+      --bg: #f4f1ea;
+      --panel: rgba(255, 253, 248, 0.90);
+      --panel-border: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #e11d48;
+      --chip-bg: rgba(15, 23, 42, 0.06);
+      --chip-active: rgba(2, 132, 199, 0.18);
+      --glow-c: rgba(2, 132, 199, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #090d16; color: var(--text);
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      transition: background 0.35s ease, color 0.35s ease;
+      user-select: none; -webkit-user-select: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    #ngStage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg);
+      transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.35s ease;
+    }
+    #ngStage.shorts-mode {
+      width: min(440px, 96vw);
+      height: min(782px, 94vh);
+      border-radius: 28px;
+      border: 2px solid rgba(0, 229, 255, 0.40);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    #glCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; cursor: grab; touch-action: none;
+    }
+    #glCanvas:active { cursor: grabbing; }
+
+    /* Tilt-Shift Diorama Blur Overlays */
+    .tilt-overlay {
+      position: absolute; left: 0; right: 0; pointer-events: none;
+      opacity: 0; transition: opacity 0.4s ease; z-index: 4;
+    }
+    #ngStage.tilt-on .tilt-overlay { opacity: 1; }
+    .tilt-top {
+      top: 0; height: 22%;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 100%);
+    }
+    .tilt-bottom {
+      bottom: 0; height: 22%;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      mask-image: linear-gradient(to top, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 100%);
+    }
+
+    .hud-glass {
+      background: var(--panel);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      position: absolute; top: 14px; left: 16px; right: 16px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+
+    .brand-box {
+      display: flex; align-items: center; gap: 12px; padding: 7px 14px;
+    }
+    .brand-title {
+      font-family: 'Bebas Neue', 'Noto Sans TC', sans-serif;
+      font-size: 26px; letter-spacing: 0.08em; line-height: 1;
+      background: linear-gradient(90deg, #00e5ff 0%, #9d4edd 50%, #ff4081 100%);
+      -webkit-background-clip: text; color: transparent;
+    }
+    .brand-sub {
+      font-size: 12px; color: var(--muted); font-weight: 500;
+      border-left: 1px solid var(--panel-border); padding-left: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .brand-sub strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .top-actions {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 5px 8px;
+    }
+    .btn {
+      appearance: none; border: 1px solid var(--panel-border);
+      background: var(--chip-bg); color: var(--text);
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 11px; border-radius: 9px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.2s ease; white-space: nowrap; text-decoration: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn.active {
+      background: var(--chip-active); border-color: var(--accent);
+      color: var(--accent); font-weight: 700;
+      box-shadow: 0 0 14px var(--glow-c);
+    }
+    .btn.mv-btn {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(255, 64, 129, 0.22));
+      border-color: rgba(0, 229, 255, 0.50);
+      font-weight: 700;
+    }
+    .btn.mv-btn:hover {
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.5);
+    }
+
+    /* Category Dimensions Bar */
+    .dim-bar {
+      position: absolute; top: 68px; left: 16px; z-index: 20;
+      display: flex; align-items: center; gap: 5px; padding: 5px;
+      max-width: calc(100% - 32px); overflow-x: auto;
+    }
+    .dim-tab {
+      appearance: none; border: 1px solid transparent;
+      background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 12.5px; font-weight: 500;
+      padding: 5px 12px; border-radius: 8px; cursor: pointer;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    .dim-tab:hover { color: var(--text); background: var(--chip-bg); }
+    .dim-tab.active {
+      color: var(--text); background: var(--chip-active);
+      border-color: var(--accent); font-weight: 700;
+      box-shadow: 0 0 10px var(--glow-c);
+    }
+
+    /* Slice Panel */
+    .slice-panel {
+      position: absolute; top: 122px; right: 16px; z-index: 18;
+      width: 268px; max-height: calc(100% - 240px); overflow-y: auto;
+      padding: 11px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .slice-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--muted); padding-bottom: 6px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .slice-card {
+      width: 100%; text-align: left; border: 1px solid var(--panel-border);
+      background: var(--chip-bg); color: var(--text); border-radius: 10px;
+      padding: 7px 10px; cursor: pointer; transition: all 0.2s ease;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .slice-card:hover { border-color: var(--accent); transform: translateX(-2px); }
+    .slice-card.selected {
+      background: var(--chip-active); border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.25);
+    }
+    .slice-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .slice-name { font-size: 12.5px; font-weight: 700; }
+    .slice-pr {
+      font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .slice-meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .slice-bar {
+      height: 3.5px; border-radius: 99px; background: rgba(255, 255, 255, 0.1);
+      overflow: hidden; margin-top: 2px;
+    }
+    .slice-bar > span { display: block; height: 100%; border-radius: 99px; }
+
+    /* Display Settings Panel */
+    .settings-panel {
+      position: absolute; left: 16px; bottom: 82px; z-index: 18;
+      width: 254px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    .settings-panel.collapsed { transform: translateY(14px); opacity: 0; pointer-events: none; }
+    .panel-title {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+    }
+    .ctrl-row { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
+    .ctrl-label {
+      display: flex; justify-content: space-between; color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .ctrl-label span:last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; }
+    .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
+
+    /* Legend Pill */
+    .legend-pill {
+      position: absolute; left: 16px; top: 122px; z-index: 16;
+      padding: 9px 12px; width: 226px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .spectrum-bar {
+      height: 8px; border-radius: 99px;
+      background: linear-gradient(90deg, #00e5ff 0%, #2979ff 40%, #9d4edd 75%, #ff2a85 90%, #ff3d00 100%);
+    }
+    .spectrum-ticks {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+
+    /* Inspect Card */
+    .inspect-card {
+      position: absolute; left: 16px; top: 206px; z-index: 16;
+      width: 238px; padding: 11px 13px; display: none; flex-direction: column; gap: 5px;
+      font-size: 12px;
+    }
+    .inspect-card.visible { display: flex; }
+    .inspect-pr {
+      font-family: 'Bebas Neue', sans-serif; font-size: 29px; line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* MV Caption (CLT Reduced-Load: <= 6 words/sec) */
+    .mv-caption {
+      position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%);
+      z-index: 17; text-align: center; pointer-events: none;
+      opacity: 0; transition: opacity 0.35s ease;
+      max-width: min(680px, 88%);
+    }
+    .mv-caption.visible { opacity: 1; }
+    .mv-caption-text {
+      display: inline-block; padding: 8px 18px; border-radius: 99px;
+      background: rgba(3, 5, 8, 0.82); border: 1px solid rgba(0, 229, 255, 0.40);
+      color: #f8fafc; font-size: 16.5px; font-weight: 700; letter-spacing: 0.04em;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Bottom MV Dock & Beat Bar */
+    .mv-dock {
+      position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 20;
+      padding: 9px 14px; display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
+    }
+    .beat-leds { display: flex; align-items: center; gap: 6px; }
+    .beat-led {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: rgba(148, 163, 184, 0.25); transition: transform 0.08s ease, background 0.08s ease;
+    }
+    .beat-led.lit { background: #00e5ff; transform: scale(1.4); box-shadow: 0 0 12px #00e5ff; }
+    .beat-led.downbeat.lit { background: #ff4081; box-shadow: 0 0 14px #ff4081; }
+    .bpm-badge {
+      font-family: 'Bebas Neue', sans-serif; font-size: 19px; letter-spacing: 0.06em;
+      color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .mv-scrub-wrap { flex: 1; min-width: 140px; display: flex; align-items: center; gap: 9px; }
+    .mv-time {
+      font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+
+    .toast {
+      position: absolute; top: 72px; right: 16px; z-index: 30;
+      padding: 7px 14px; font-size: 12px; border-radius: 8px;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Shorts 9:16 Adaptive Layout */
+    #ngStage.shorts-mode .legend-pill,
+    #ngStage.shorts-mode .brand-sub { display: none; }
+    #ngStage.shorts-mode .slice-panel { width: 180px; top: 126px; max-height: 230px; }
+    #ngStage.shorts-mode .settings-panel { width: 196px; }
+    #ngStage.shorts-mode .mv-caption-text { font-size: 14.5px; padding: 6px 14px; }
+
+    @media (max-width: 820px) {
+      .legend-pill, .brand-sub { display: none; }
+      .slice-panel { width: 192px; top: 118px; }
+      .settings-panel { width: 210px; }
+      .mv-caption-text { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ngStage">
+    <canvas id="glCanvas"></canvas>
+    <div class="tilt-overlay tilt-top"></div>
+    <div class="tilt-overlay tilt-bottom"></div>
+
+    <header class="topbar">
+      <div class="brand-box hud-glass">
+        <div class="brand-title">NEXT GEN 3D</div>
+        <div class="brand-sub" id="subtitleText">
+          音場門檻視覺化 · <strong id="totalCount">1,500</strong> 匿名樣本光點
+        </div>
+      </div>
+      <div class="top-actions hud-glass">
+        <a class="btn" href="#" data-i18n="backWorkbench">← 返回採譜工作台</a>
+        <button class="btn mv-btn" id="btnMvPlay" type="button">▶ <span data-i18n="playMv">播放 165 BPM MV</span></button>
+        <button class="btn" id="btnTopDown" type="button">🛰️ <span data-i18n="topDown">正上方俯瞰</span></button>
+        <button class="btn" id="btnResetCam" type="button">🧭 <span data-i18n="resetView">預設 55° 視角</span></button>
+        <button class="btn" id="btnAspectRatio" type="button">📱 <span data-i18n="aspectRatio">9:16 直式短影音</span></button>
+        <button class="btn" id="btnToggleSettings" type="button">🎛️ <span data-i18n="settings">顯示設定</span></button>
+        <button class="btn" id="btnLang" type="button">EN / 中文</button>
+        <button class="btn" id="btnTheme" type="button">🌙 / ☀️</button>
+      </div>
+    </header>
+
+    <nav class="dim-bar hud-glass" id="dimBar" aria-label="3D 垂直切片分析維度">
+      <button class="dim-tab active" data-dim="map" type="button" data-i18n="dim_map">地圖地貌</button>
+      <button class="dim-tab" data-dim="housing" type="button" data-i18n="dim_housing">住法斷層 / 聲部織體</button>
+      <button class="dim-tab" data-dim="age" type="button" data-i18n="dim_age">年齡世代 / 八度音域</button>
+      <button class="dim-tab" data-dim="childcare" type="button" data-i18n="dim_childcare">0–2 歲托育 / 樂器配置</button>
+      <button class="dim-tab" data-dim="school" type="button" data-i18n="dim_school">教育路徑 / 難度分級</button>
+      <button class="dim-tab" data-dim="pr" type="button" data-i18n="dim_pr">門檻 PR / 音壓能量</button>
+      <button class="dim-tab" data-dim="verdict" type="button" data-i18n="dim_verdict">審查結果 / 節拍精準度</button>
+    </nav>
+
+    <aside class="legend-pill hud-glass">
+      <div class="panel-title">
+        <span data-i18n="legendTitle">門檻 PR 連續光譜</span>
+        <span>0 – 100</span>
+      </div>
+      <div class="spectrum-bar"></div>
+      <div class="spectrum-ticks">
+        <span>PR 0</span><span>PR 40</span><span>PR 75</span><span>PR 90</span><span>PR 100</span>
+      </div>
+    </aside>
+
+    <aside class="inspect-card hud-glass" id="inspectCard">
+      <div class="panel-title">
+        <span data-i18n="samplePoint">匿名研究參與者光點</span>
+        <button class="btn" id="btnCloseInspect" type="button" style="padding:2px 6px;font-size:10px;">✕</button>
+      </div>
+      <div class="inspect-pr" id="inspectPr" style="font-variant-numeric: tabular-nums;">PR 87</div>
+      <div id="inspectDetails" style="line-height:1.5;color:var(--muted);"></div>
+    </aside>
+
+    <aside class="slice-panel hud-glass" id="slicePanel">
+      <div class="slice-header">
+        <span id="sliceHeaderTitle">垂直分層切片</span>
+        <button class="btn" id="sliceBack" type="button" style="display:none;padding:3px 8px;font-size:11px;">← <span data-i18n="back">回到上一步</span></button>
+      </div>
+      <div id="sliceList"></div>
+    </aside>
+
+    <section class="settings-panel hud-glass" id="settingsPanel">
+      <div class="panel-title">
+        <span data-i18n="displaySettings">Display Settings 顯示調校</span>
+        <span style="font-size:10px;">Raw WebGL</span>
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span data-i18n="ctrlExag">地形起伏倍率</span><span id="valExag">5.0x</span></div>
+        <input type="range" id="ctrlExag" min="0" max="10" step="0.5" value="5.0" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span data-i18n="ctrlPtSize">光點大小</span><span id="valPtSize">6.5px</span></div>
+        <input type="range" id="ctrlPtSize" min="3" max="14" step="0.5" value="6.5" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span data-i18n="ctrlSpacing">切片間距</span><span id="valSpacing">1.0x</span></div>
+        <input type="range" id="ctrlSpacing" min="0.5" max="1.8" step="0.1" value="1.0" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span data-i18n="ctrlBloom">發光強度 Bloom</span><span id="valBloom">1.0</span></div>
+        <input type="range" id="ctrlBloom" min="0.2" max="2.2" step="0.1" value="1.0" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span data-i18n="ctrlDesat">背景選擇性去色 uC</span><span id="valDesat">0.55</span></div>
+        <input type="range" id="ctrlDesat" min="0" max="1" step="0.05" value="0.55" />
+      </div>
+      <div class="toggle-grid">
+        <button class="btn active" id="ctrlStem" type="button">│ <span data-i18n="stemOn">垂直光束</span></button>
+        <button class="btn" id="ctrlTilt" type="button">📷 <span data-i18n="tiltOn">微縮景深</span></button>
+      </div>
+    </section>
+
+    <div class="mv-caption" id="mvCaption">
+      <div class="mv-caption-text" id="mvCaptionText">4,698 個人的真實選擇</div>
+    </div>
+
+    <footer class="mv-dock hud-glass" id="beatBar">
+      <div class="beat-leds" id="beatLeds">
+        <span class="beat-led downbeat"></span>
+        <span class="beat-led"></span>
+        <span class="beat-led"></span>
+        <span class="beat-led"></span>
+      </div>
+      <div class="bpm-badge" style="font-variant-numeric: tabular-nums;"><span id="mvBpmDisplay">165</span> BPM · <span id="beatCounter">BEAT 001</span></div>
+      <div class="mv-scrub-wrap">
+        <input type="range" id="mvProgress" min="0" max="1000" value="0" />
+        <div class="mv-time" id="mvTime">00:00.0 / 00:35.0</div>
+      </div>
+      <button class="btn" id="btnAudioPulse" type="button">🔊 <span data-i18n="audioPulse">節拍音軌</span></button>
+    </footer>
+
+    <div class="toast hud-glass" id="toast"></div>
+    <audio id="mvAudioElement" preload="auto" src="./demo.mp3" style="display:none;"></audio>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const params = new URLSearchParams(window.location.search);
+      const initBpm = Math.max(40, Math.min(240, Number(params.get("bpm")) || 165));
+      const stageEl = document.getElementById("ngStage");
+
+      let lang = "zh";
+      let isDark = true;
+
+      const I18N = {
+        zh: {
+          backWorkbench: "← 返回採譜工作台",
+          playMv: `播放 ${initBpm} BPM MV`,
+          pauseMv: "暫停 MV 運鏡",
+          topDown: "正上方俯瞰",
+          resetView: "預設 55° 視角",
+          aspectRatio: "9:16 直式短影音",
+          aspectLandscape: "16:9 寬螢幕",
+          settings: "顯示設定",
+          dim_map: "地圖地貌",
+          dim_housing: "住法斷層 / 聲部織體",
+          dim_age: "年齡世代 / 八度音域",
+          dim_childcare: "0–2 歲托育 / 樂器配置",
+          dim_school: "教育路徑 / 難度分級",
+          dim_pr: "門檻 PR / 音壓能量",
+          dim_verdict: "審查結果 / 節拍精準度",
+          legendTitle: "門檻 PR 連續光譜",
+          samplePoint: "匿名研究參與者光點",
+          back: "回到上一步",
+          displaySettings: "Display Settings 顯示調校",
+          ctrlExag: "地形起伏倍率",
+          ctrlPtSize: "光點大小",
+          ctrlSpacing: "切片間距",
+          ctrlBloom: "發光強度 Bloom",
+          ctrlDesat: "背景選擇性去色 uC",
+          stemOn: "垂直光束",
+          tiltOn: "微縮景深",
+          audioPulse: "節拍音軌",
+          sliceHeader: "垂直分層切片（點擊孤立聚焦）",
+          mapHint: "切換上方維度以檢視 3D 垂直分層切片與中位數 PR"
+        },
+        en: {
+          backWorkbench: "← Back to Workbench",
+          playMv: `Play ${initBpm} BPM MV`,
+          pauseMv: "Pause MV",
+          topDown: "Top-Down 90°",
+          resetView: "Default 55° View",
+          aspectRatio: "9:16 Shorts",
+          aspectLandscape: "16:9 Wide",
+          settings: "Display Settings",
+          dim_map: "Terrain Map",
+          dim_housing: "Housing / Voicing",
+          dim_age: "Age / Octave",
+          dim_childcare: "Care / Stems",
+          dim_school: "School / Difficulty",
+          dim_pr: "Threshold PR",
+          dim_verdict: "Verdict / Sync",
+          legendTitle: "Threshold PR Spectrum",
+          samplePoint: "Anonymized Participant",
+          back: "Back",
+          displaySettings: "Display Settings",
+          ctrlExag: "Terrain Exaggeration",
+          ctrlPtSize: "Point Size",
+          ctrlSpacing: "Slice Spacing",
+          ctrlBloom: "Bloom Intensity",
+          ctrlDesat: "Selective Desaturation",
+          stemOn: "Vertical Beams",
+          tiltOn: "Tilt-Shift Blur",
+          audioPulse: "Audio Track",
+          sliceHeader: "Vertical Slices (Click to Isolate)",
+          mapHint: "Switch a dimension above to elevate points into 3D slices"
+        }
+      };
+
+      const DEG = Math.PI / 180;
+      const YAW0 = 55 * DEG;
+      const PITCH0 = 42 * DEG;
+
+      function ease(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function prToRgb(pr) {
+        const stops = [
+          [0,   [0.00, 0.90, 1.00]],
+          [40,  [0.16, 0.47, 1.00]],
+          [75,  [0.62, 0.30, 0.92]],
+          [90,  [1.00, 0.16, 0.52]],
+          [100, [1.00, 0.24, 0.00]]
+        ];
+        const v = Math.max(0, Math.min(100, pr));
+        for (let i = 0; i < stops.length - 1; i++) {
+          const p0 = stops[i][0], c0 = stops[i][1];
+          const p1 = stops[i + 1][0], c1 = stops[i + 1][1];
+          if (v <= p1) {
+            const t = (v - p0) / (p1 - p0);
+            return [
+              c0[0] + (c1[0] - c0[0]) * t,
+              c0[1] + (c1[1] - c0[1]) * t,
+              c0[2] + (c1[2] - c0[2]) * t
+            ];
+          }
+        }
+        return stops[stops.length - 1][1];
+      }
+
+      const TW_COAST = [
+        [ 0.16,  1.06], [ 0.25,  1.02], [ 0.31,  0.94], [ 0.28,  0.76],
+        [ 0.22,  0.56], [ 0.19,  0.34], [ 0.14,  0.08], [ 0.10, -0.22],
+        [ 0.02, -0.52], [-0.04, -0.82], [-0.11, -1.06], [-0.16, -1.03],
+        [-0.22, -0.84], [-0.31, -0.68], [-0.41, -0.44], [-0.46, -0.18],
+        [-0.44,  0.10], [-0.36,  0.38], [-0.25,  0.64], [-0.12,  0.88],
+        [ 0.03,  1.02]
+      ];
+
+      function pointInPoly(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0], yi = poly[i][1];
+          const xj = poly[j][0], yj = poly[j][1];
+          const intersect = ((yi > py) !== (yj > py)) &&
+            (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function taiwanElevation(x, y) {
+        if (!pointInPoly(x, y, TW_COAST)) return 0.0;
+        const spineX = 0.05 + 0.14 * y;
+        const dSpine = Math.abs(x - spineX);
+        const latEnv = Math.max(0, 1.0 - Math.pow((y - 0.02) / 0.98, 2));
+        const central = Math.exp(-Math.pow(dSpine / 0.13, 2)) * latEnv * 0.022;
+        const yushan = 0.011 * Math.exp(-(Math.pow(x - 0.02, 2) + Math.pow(y + 0.14, 2)) / 0.016);
+        const xueshan = 0.009 * Math.exp(-(Math.pow(x - 0.11, 2) + Math.pow(y - 0.48, 2)) / 0.018);
+        const coastRange = 0.007 * Math.exp(-Math.pow((x - (0.18 + 0.11 * y)) / 0.042, 2)) *
+          Math.max(0, 1 - Math.pow((y + 0.18) / 0.45, 2));
+        const basinTaipei = 0.0035 * Math.exp(-(Math.pow(x - 0.13, 2) + Math.pow(y - 0.86, 2)) / 0.012);
+        const basinTaichung = 0.0028 * Math.exp(-(Math.pow(x + 0.18, 2) + Math.pow(y - 0.22, 2)) / 0.014);
+        const ridgeNoise = 0.002 * Math.sin(x * 28.0 + y * 16.0) * Math.cos(y * 22.0);
+        return Math.max(0.001, central + yushan + xueshan + coastRange - basinTaipei - basinTaichung + ridgeNoise * latEnv);
+      }
+
+      function buildTerrainMesh() {
+        const nx = 78, ny = 110;
+        const x0 = -0.58, x1 = 0.42, y0 = -1.14, y1 = 1.14;
+        const grid = [];
+        for (let j = 0; j <= ny; j++) {
+          const row = [];
+          const y = y0 + ((y1 - y0) * j) / ny;
+          for (let i = 0; i <= nx; i++) {
+            const x = x0 + ((x1 - x0) * i) / nx;
+            const ins = pointInPoly(x, y, TW_COAST);
+            const z = ins ? taiwanElevation(x, y) : -0.005;
+            row.push({ x, y, z, ins });
+          }
+          grid.push(row);
+        }
+        const pos = [], norm = [], veg = [];
+        const dx = (x1 - x0) / nx, dy = (y1 - y0) / ny;
+        for (let j = 0; j < ny; j++) {
+          for (let i = 0; i < nx; i++) {
+            const p00 = grid[j][i], p10 = grid[j][i + 1];
+            const p01 = grid[j + 1][i], p11 = grid[j + 1][i + 1];
+            if (!p00.ins && !p10.ins && !p01.ins && !p11.ins) continue;
+            const tris = [[p00, p10, p11], [p00, p11, p01]];
+            for (const tri of tris) {
+              for (const p of tri) {
+                pos.push(p.x, p.y, Math.max(0, p.z));
+                const zx = (taiwanElevation(p.x + dx, p.y) - taiwanElevation(p.x - dx, p.y)) / (2 * dx);
+                const zy = (taiwanElevation(p.x, p.y + dy) - taiwanElevation(p.x, p.y - dy)) / (2 * dy);
+                const len = Math.hypot(-zx, -zy, 1.0);
+                norm.push(-zx / len, -zy / len, 1.0 / len);
+                veg.push(Math.min(1.0, Math.max(0.0, (p.z - 0.008) / 0.075)));
+              }
+            }
+          }
+        }
+        return { pos: new Float32Array(pos), norm: new Float32Array(norm), veg: new Float32Array(veg), count: pos.length / 3 };
+      }
+
+      function buildLineData() {
+        const mapLines = [];
+        for (let i = 0; i < TW_COAST.length; i++) {
+          const a = TW_COAST[i], b = TW_COAST[(i + 1) % TW_COAST.length];
+          mapLines.push(a[0], a[1], 0.003, b[0], b[1], 0.003);
+        }
+        const corridors = [
+          [[0.17, 0.94], [0.06, 0.80], [-0.08, 0.62], [-0.21, 0.34], [-0.29, 0.05], [-0.31, -0.25], [-0.28, -0.52], [-0.20, -0.78]],
+          [[0.19, 0.92], [0.11, 0.72], [-0.02, 0.48], [-0.14, 0.22], [-0.21, -0.08], [-0.23, -0.38], [-0.15, -0.68]],
+          [[0.25, 0.88], [0.23, 0.62], [0.18, 0.34], [0.14, 0.04], [0.08, -0.28], [0.02, -0.60]]
+        ];
+        for (const path of corridors) {
+          for (let i = 0; i < path.length - 1; i++) {
+            const a = path[i], b = path[i + 1];
+            const za = taiwanElevation(a[0], a[1]) + 0.0025;
+            const zb = taiwanElevation(b[0], b[1]) + 0.0025;
+            mapLines.push(a[0], a[1], za, b[0], b[1], zb);
+          }
+        }
+        const fx0 = -0.52, fx1 = 0.36, fy0 = -1.10, fy1 = 1.10;
+        const sliceBox = new Float32Array([
+          fx0, fy0, 0, fx1, fy0, 0,
+          fx1, fy0, 0, fx1, fy1, 0,
+          fx1, fy1, 0, fx0, fy1, 0,
+          fx0, fy1, 0, fx0, fy0, 0
+        ]);
+        return { mapLines: new Float32Array(mapLines), mapLineCount: mapLines.length / 3, sliceBox, sliceBoxCount: sliceBox.length / 3 };
+      }
+
+      const HUBS = [
+        { nameZh: "雙北都會區", nameEn: "Taipei Metro", x: 0.14, y: 0.87, sd: 0.07, w: 0.32, prBias: 10 },
+        { nameZh: "桃園都會區", nameEn: "Taoyuan", x: -0.02, y: 0.74, sd: 0.06, w: 0.13, prBias: 2 },
+        { nameZh: "新竹科技廊帶", nameEn: "Hsinchu", x: -0.11, y: 0.61, sd: 0.05, w: 0.09, prBias: 9 },
+        { nameZh: "台中都會區", nameEn: "Taichung", x: -0.22, y: 0.25, sd: 0.08, w: 0.16, prBias: 0 },
+        { nameZh: "彰化雲嘉走廊", nameEn: "Changhua-Chiayi", x: -0.32, y: -0.08, sd: 0.07, w: 0.07, prBias: -6 },
+        { nameZh: "台南都會區", nameEn: "Tainan", x: -0.34, y: -0.36, sd: 0.06, w: 0.09, prBias: -2 },
+        { nameZh: "高雄都會區", nameEn: "Kaohsiung", x: -0.26, y: -0.68, sd: 0.07, w: 0.11, prBias: -1 },
+        { nameZh: "宜花東縱谷", nameEn: "Yilan-Hualien-Taitung", x: 0.18, y: 0.28, sd: 0.07, w: 0.03, prBias: -8 }
+      ];
+
+      function seededRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function generateDataset(count) {
+        const rng = seededRng(20261024);
+        const randn = () => {
+          const u = Math.max(1e-6, rng()), v = rng();
+          return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+        };
+        const pickWeighted = (items) => {
+          let r = rng(), acc = 0;
+          for (const it of items) { acc += it.w; if (r <= acc) return it; }
+          return items[items.length - 1];
+        };
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          let hub = pickWeighted(HUBS), x = 0, y = 0;
+          for (let tries = 0; tries < 14; tries++) {
+            const tx = hub.x + randn() * hub.sd;
+            const ty = hub.y + randn() * hub.sd * 1.1;
+            if (pointInPoly(tx, ty, TW_COAST)) { x = tx; y = ty; break; }
+          }
+          if (x === 0 && y === 0) { x = hub.x; y = hub.y; }
+          const elev = taiwanElevation(x, y);
+          const housingIdx = rng() < 0.10 ? 0 : rng() < 0.21 ? 1 : rng() < 0.40 ? 2 : 3;
+          const ageIdx = rng() < 0.10 ? 0 : rng() < 0.48 ? 1 : rng() < 0.83 ? 2 : rng() < 0.96 ? 3 : rng() < 0.99 ? 4 : 5;
+          const careIdx = Math.min(7, Math.floor(rng() * 8));
+          const schoolIdx = rng() < 0.68 ? 0 : rng() < 0.89 ? 1 : rng() < 0.94 ? 2 : 3;
+          const basePr = [19, 32, 56, 87][housingIdx] + [0, 3, -1, 6, 10, 11][careIdx % 6] + [0, 6, 10, 14][schoolIdx];
+          const pr = Math.max(2, Math.min(99, Math.round(basePr + hub.prBias * 0.5 + randn() * 11)));
+          const prBucket = Math.min(5, Math.floor(pr / 17));
+          const pass = pr <= 68 ? 0 : 1;
+          pts.push({
+            id: i, x, y, elev,
+            hubZh: hub.nameZh, hubEn: hub.nameEn,
+            housing: housingIdx, age: ageIdx, childcare: careIdx, school: schoolIdx,
+            prBucket, verdict: pass, pr, rgb: prToRgb(pr),
+            delay: ((y + 1.1) / 2.2) * 0.25 + rng() * 0.08
+          });
+        }
+        return pts;
+      }
+
+      const DIMENSIONS = {
+        map: { slicesZh: [], slicesEn: [] },
+        housing: {
+          slicesZh: ["住長輩的房子", "租房子", "已經有房子", "買房子"],
+          slicesEn: ["With Parents", "Renting", "Own Home", "Buying Home"]
+        },
+        age: {
+          slicesZh: ["20–24 歲", "25–29 歲", "30–34 歲", "35–39 歲", "40–44 歲", "45–49 歲"],
+          slicesEn: ["20–24", "25–29", "30–34", "35–39", "40–44", "45–49"]
+        },
+        childcare: {
+          slicesZh: ["自己帶不辭職", "公托", "長輩免費帶", "長輩帶給費", "準公托", "私托／保母", "外傭", "一人辭職帶"],
+          slicesEn: ["Self (Working)", "Public", "Grandparents Free", "Grandparents Paid", "Quasi-Public", "Private/Nanny", "Caregiver", "Quit Job"]
+        },
+        school: {
+          slicesZh: ["全公立體系", "國中起私立", "全程私立", "雙語／國際學校"],
+          slicesEn: ["All Public", "Private Jr High+", "All Private", "Bilingual / Intl"]
+        },
+        pr: {
+          slicesZh: ["PR 0–19 (低門檻)", "PR 20–39", "PR 40–59", "PR 60–79", "PR 80–94", "PR 95–100 (極高)"],
+          slicesEn: ["PR 0–19", "PR 20–39", "PR 40–59", "PR 60–79", "PR 80–94", "PR 95–100"]
+        },
+        verdict: {
+          slicesZh: ["通過門檻 (負擔可行)", "未通過門檻 (收入不足)"],
+          slicesEn: ["Passed Threshold", "Below Threshold"]
+        }
+      };
+
+      const SAMPLE_COUNT = 1500;
+      const POINTS = generateDataset(SAMPLE_COUNT);
+
+      const canvas = document.getElementById("glCanvas");
+      const gl = canvas.getContext("webgl", { antialias: true, alpha: false }) || canvas.getContext("experimental-webgl");
+
+      const VS_TER = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute float aVeg;
+        uniform mat4 uMVP;
+        uniform float uExag;
+        varying float vElev;
+        varying float vVeg;
+        varying vec3 vNorm;
+        void main() {
+          vec3 pos = vec3(aPos.x, aPos.y, aPos.z * uExag);
+          vElev = aPos.z;
+          vVeg = aVeg;
+          vNorm = normalize(vec3(aNorm.x * uExag, aNorm.y * uExag, max(aNorm.z, 0.08)));
+          gl_Position = uMVP * vec4(pos, 1.0);
+        }
+      `;
+
+      const FS_TER = `
+        precision mediump float;
+        uniform vec3 uSunDir;
+        uniform float uC;
+        uniform vec3 uFogColor;
+        uniform float uFog;
+        uniform float uDark;
+        varying float vElev;
+        varying float vVeg;
+        varying vec3 vNorm;
+        void main() {
+          float diff = clamp(dot(normalize(vNorm), normalize(uSunDir)), 0.0, 1.0);
+          float shade = 0.32 + 0.68 * diff;
+          vec3 grayBase = mix(vec3(0.08, 0.10, 0.14), vec3(0.26, 0.30, 0.36), clamp(vElev * 36.0, 0.0, 1.0));
+          vec3 vegTint = mix(grayBase, vec3(0.07, 0.22, 0.18), clamp(vElev * 38.0, 0.0, 1.0) * 0.85);
+          vec3 col = mix(grayBase, vegTint, uC) * shade;
+          if (uDark < 0.5) {
+            vec3 lightBase = mix(vec3(0.85, 0.86, 0.83), vec3(0.62, 0.69, 0.65), clamp(vElev * 36.0, 0.0, 1.0));
+            col = lightBase * (0.68 + 0.32 * diff);
+          }
+          float fogFactor = clamp((0.026 - vElev) * uFog * 6.0, 0.0, 0.45);
+          col = mix(col, uFogColor, fogFactor);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      const VS_LINE = `
+        attribute vec3 aPos;
+        uniform mat4 uMVP;
+        uniform float uExag;
+        uniform float uSliceZ;
+        uniform float uUseSliceZ;
+        void main() {
+          float z = mix(aPos.z * uExag + 0.0035, uSliceZ, uUseSliceZ);
+          gl_Position = uMVP * vec4(aPos.x, aPos.y, z, 1.0);
+        }
+      `;
+
+      const FS_FLAT = `
+        precision mediump float;
+        uniform vec4 uColor;
+        void main() {
+          gl_FragColor = uColor;
+        }
+      `;
+
+      const VS_PT = `
+        attribute vec2 aXY;
+        attribute float aZ0;
+        attribute float aZ1;
+        attribute float aD;
+        attribute vec3 aColor;
+        attribute float aAlpha;
+        attribute float aSel;
+        uniform mat4 uMVP;
+        uniform float uT;
+        uniform float uPtSize;
+        uniform float uBeatPulse;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vSel;
+        float easeCubic(float t) {
+          return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+        }
+        void main() {
+          float localT = clamp((uT - aD) / max(1.0 - aD, 0.001), 0.0, 1.0);
+          float z = mix(aZ0, aZ1, easeCubic(localT));
+          gl_Position = uMVP * vec4(aXY, z, 1.0);
+          float distScale = clamp(3.2 / max(gl_Position.w, 0.4), 0.65, 2.5);
+          gl_PointSize = uPtSize * distScale * (1.0 + uBeatPulse * 0.45 + aSel * 0.95);
+          vColor = aColor;
+          vAlpha = aAlpha;
+          vSel = aSel;
+        }
+      `;
+
+      const FS_PT = `
+        precision mediump float;
+        uniform float uBloom;
+        uniform float uOpacity;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vSel;
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float core = 1.0 - smoothstep(0.16, 0.52, d);
+          float halo = (1.0 - smoothstep(0.24, 1.0, d)) * 0.48 * uBloom;
+          float ring = vSel > 0.5 ? smoothstep(0.60, 0.70, d) * (1.0 - smoothstep(0.84, 0.96, d)) : 0.0;
+          float alpha = clamp((core + halo + ring) * uOpacity * vAlpha, 0.0, 1.0);
+          vec3 finalCol = mix(vColor, vec3(1.0), core * 0.35 + ring * 0.75);
+          gl_FragColor = vec4(finalCol, alpha);
+        }
+      `;
+
+      const VS_STEM = `
+        attribute vec2 aXY;
+        attribute float aZGround;
+        attribute float aZ0;
+        attribute float aZ1;
+        attribute float aD;
+        attribute float aEnd;
+        attribute vec3 aColor;
+        attribute float aAlpha;
+        uniform mat4 uMVP;
+        uniform float uT;
+        uniform float uStemOn;
+        varying vec4 vC;
+        float easeCubic(float t) {
+          return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+        }
+        void main() {
+          float localT = clamp((uT - aD) / max(1.0 - aD, 0.001), 0.0, 1.0);
+          float zTop = mix(aZ0, aZ1, easeCubic(localT));
+          float z = mix(aZGround, zTop, aEnd);
+          gl_Position = uMVP * vec4(aXY, z, 1.0);
+          float gradAlpha = mix(0.03, 0.55, aEnd) * uStemOn * aAlpha;
+          vC = vec4(aColor, gradAlpha);
+        }
+      `;
+
+      const FS_STEM = `
+        precision mediump float;
+        varying vec4 vC;
+        void main() {
+          if (vC.a < 0.002) discard;
+          gl_FragColor = vC;
+        }
+      `;
+
+      const terrain = buildTerrainMesh();
+      const lines = buildLineData();
+      const ptXY = new Float32Array(SAMPLE_COUNT * 2);
+      const ptZ0 = new Float32Array(SAMPLE_COUNT);
+      const ptZ1 = new Float32Array(SAMPLE_COUNT);
+      const ptDelay = new Float32Array(SAMPLE_COUNT);
+      const ptColor = new Float32Array(SAMPLE_COUNT * 3);
+      const ptAlpha = new Float32Array(SAMPLE_COUNT);
+      const ptSel = new Float32Array(SAMPLE_COUNT);
+
+      const stXY = new Float32Array(SAMPLE_COUNT * 4);
+      const stZGround = new Float32Array(SAMPLE_COUNT * 2);
+      const stZ0 = new Float32Array(SAMPLE_COUNT * 2);
+      const stZ1 = new Float32Array(SAMPLE_COUNT * 2);
+      const stDelay = new Float32Array(SAMPLE_COUNT * 2);
+      const stEnd = new Float32Array(SAMPLE_COUNT * 2);
+      const stColor = new Float32Array(SAMPLE_COUNT * 6);
+      const stAlpha = new Float32Array(SAMPLE_COUNT * 2);
+
+      for (let i = 0; i < SAMPLE_COUNT; i++) {
+        const p = POINTS[i];
+        ptXY[i * 2] = p.x;
+        ptXY[i * 2 + 1] = p.y;
+        ptDelay[i] = p.delay;
+        ptColor[i * 3] = p.rgb[0];
+        ptColor[i * 3 + 1] = p.rgb[1];
+        ptColor[i * 3 + 2] = p.rgb[2];
+        ptAlpha[i] = 1.0;
+
+        for (let e = 0; e < 2; e++) {
+          const j = i * 2 + e;
+          stXY[j * 2] = p.x;
+          stXY[j * 2 + 1] = p.y;
+          stDelay[j] = p.delay;
+          stEnd[j] = e;
+          stColor[j * 3] = p.rgb[0];
+          stColor[j * 3 + 1] = p.rgb[1];
+          stColor[j * 3 + 2] = p.rgb[2];
+          stAlpha[j] = 1.0;
+        }
+      }
+
+      let progTer, progLine, progPt, progStem;
+      let terPosBuf, terNormBuf, terVegBuf, mapLineBuf, sliceBoxBuf;
+      let ptXYBuf, ptZ0Buf, ptZ1Buf, ptDelayBuf, ptColorBuf, ptAlphaBuf, ptSelBuf;
+      let stXYBuf, stZGroundBuf, stZ0Buf, stZ1Buf, stDelayBuf, stEndBuf, stColorBuf, stAlphaBuf;
+
+      if (gl) {
+        const compileShader = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        };
+        const createProg = (vs, fs) => {
+          const p = gl.createProgram();
+          gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+          gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+          gl.linkProgram(p);
+          return p;
+        };
+        const makeBuf = (arr, usage) => {
+          const b = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, b);
+          gl.bufferData(gl.ARRAY_BUFFER, arr, usage || gl.STATIC_DRAW);
+          return b;
+        };
+
+        progTer = createProg(VS_TER, FS_TER);
+        progLine = createProg(VS_LINE, FS_FLAT);
+        progPt = createProg(VS_PT, FS_PT);
+        progStem = createProg(VS_STEM, FS_STEM);
+
+        terPosBuf = makeBuf(terrain.pos);
+        terNormBuf = makeBuf(terrain.norm);
+        terVegBuf = makeBuf(terrain.veg);
+        mapLineBuf = makeBuf(lines.mapLines);
+        sliceBoxBuf = makeBuf(lines.sliceBox);
+
+        ptXYBuf = makeBuf(ptXY);
+        ptZ0Buf = makeBuf(ptZ0, gl.DYNAMIC_DRAW);
+        ptZ1Buf = makeBuf(ptZ1, gl.DYNAMIC_DRAW);
+        ptDelayBuf = makeBuf(ptDelay);
+        ptColorBuf = makeBuf(ptColor);
+        ptAlphaBuf = makeBuf(ptAlpha, gl.DYNAMIC_DRAW);
+        ptSelBuf = makeBuf(ptSel, gl.DYNAMIC_DRAW);
+
+        stXYBuf = makeBuf(stXY);
+        stZGroundBuf = makeBuf(stZGround, gl.DYNAMIC_DRAW);
+        stZ0Buf = makeBuf(stZ0, gl.DYNAMIC_DRAW);
+        stZ1Buf = makeBuf(stZ1, gl.DYNAMIC_DRAW);
+        stDelayBuf = makeBuf(stDelay);
+        stEndBuf = makeBuf(stEnd);
+        stColorBuf = makeBuf(stColor);
+        stAlphaBuf = makeBuf(stAlpha, gl.DYNAMIC_DRAW);
+      }
+
+      const state = {
+        dim: "map",
+        isolatedSlice: -1,
+        exag: 5.0,
+        ptSize: 6.5,
+        spacing: 1.0,
+        bloom: 1.0,
+        desat: 0.55,
+        stemOn: 1.0,
+        tiltOn: false,
+        isShorts: false,
+        selectedPt: -1,
+        tweenT: 1.0,
+        tweenStart: 0,
+        tweenDur: 900,
+        beatPulse: 0.0
+      };
+
+      const cam = {
+        yaw: YAW0, pitch: PITCH0, dist: 2.85, tx: -0.06, ty: 0.0, tz: 0.14,
+        from: null, to: null, animStart: 0, animDur: 950
+      };
+
+      function tweenCam(target, dur) {
+        cam.from = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, tx: cam.tx, ty: cam.ty, tz: cam.tz };
+        cam.to = Object.assign({}, cam.from, target);
+        cam.animStart = performance.now();
+        cam.animDur = dur || 900;
+      }
+
+      function mulMat4(a, b) {
+        const out = new Float32Array(16);
+        for (let col = 0; col < 4; col++) {
+          for (let row = 0; row < 4; row++) {
+            out[col * 4 + row] =
+              a[0 * 4 + row] * b[col * 4 + 0] +
+              a[1 * 4 + row] * b[col * 4 + 1] +
+              a[2 * 4 + row] * b[col * 4 + 2] +
+              a[3 * 4 + row] * b[col * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function buildMVP(aspect) {
+        const fov = 38 * DEG, near = 0.05, far = 40.0;
+        const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+        const P = new Float32Array([
+          f / (aspect || 1), 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        const rx = -(Math.PI / 2 - cam.pitch);
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const T0 = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -cam.tx,-cam.ty,-cam.tz,1]);
+        const RZ = new Float32Array([cy,sy,0,0, -sy,cy,0,0, 0,0,1,0, 0,0,0,1]);
+        const RX = new Float32Array([1,0,0,0, 0,cx,sx,0, 0,-sx,cx,0, 0,0,0,1]);
+        const T1 = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-cam.dist,1]);
+        return mulMat4(P, mulMat4(T1, mulMat4(RX, mulMat4(RZ, T0))));
+      }
+
+      function getSliceIndex(pt, dim) {
+        if (dim === "map") return -1;
+        if (dim === "pr") return pt.prBucket;
+        return pt[dim];
+      }
+
+      function getSliceZ(sliceIdx, totalSlices) {
+        const base = 0.28;
+        const step = (0.85 / Math.max(totalSlices, 1)) * state.spacing;
+        return base + sliceIdx * step;
+      }
+
+      function applyPointHeights(animate) {
+        const dim = state.dim;
+        const labels = lang === "zh" ? DIMENSIONS[dim].slicesZh : DIMENSIONS[dim].slicesEn;
+        const total = labels.length;
+
+        for (let i = 0; i < SAMPLE_COUNT; i++) {
+          const p = POINTS[i];
+          const gZ = p.elev * state.exag + 0.008;
+          const prevZ = animate ? (ptZ0[i] + (ptZ1[i] - ptZ0[i]) * ease(state.tweenT)) : ptZ1[i];
+          const idx = getSliceIndex(p, dim);
+          const targetZ = dim === "map" ? gZ : getSliceZ(idx, total);
+          const alpha = (state.isolatedSlice === -1 || state.isolatedSlice === idx) ? 1.0 : 0.05;
+
+          ptZ0[i] = animate ? (prevZ || gZ) : targetZ;
+          ptZ1[i] = targetZ;
+          ptAlpha[i] = alpha;
+
+          for (let e = 0; e < 2; e++) {
+            const j = i * 2 + e;
+            stZGround[j] = gZ;
+            stZ0[j] = ptZ0[i];
+            stZ1[j] = targetZ;
+            stAlpha[j] = alpha;
+          }
+        }
+
+        if (gl) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, ptZ0Buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ptZ0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, ptZ1Buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ptZ1);
+          gl.bindBuffer(gl.ARRAY_BUFFER, ptAlphaBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ptAlpha);
+          gl.bindBuffer(gl.ARRAY_BUFFER, stZGroundBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, stZGround);
+          gl.bindBuffer(gl.ARRAY_BUFFER, stZ0Buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, stZ0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, stZ1Buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, stZ1);
+          gl.bindBuffer(gl.ARRAY_BUFFER, stAlphaBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, stAlpha);
+        }
+
+        if (animate) {
+          state.tweenT = 0.0;
+          state.tweenStart = performance.now();
+        } else {
+          state.tweenT = 1.0;
+        }
+      }
+
+      function renderSliceList() {
+        const listEl = document.getElementById("sliceList");
+        const backBtn = document.getElementById("sliceBack");
+        const dim = state.dim;
+        const labels = lang === "zh" ? DIMENSIONS[dim].slicesZh : DIMENSIONS[dim].slicesEn;
+        backBtn.style.display = state.isolatedSlice >= 0 ? "inline-flex" : "none";
+
+        if (dim === "map") {
+          listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);line-height:1.6;">${I18N[lang].mapHint}</div>`;
+          return;
+        }
+
+        const groups = labels.map((name, idx) => ({ name, idx, prs: [] }));
+        for (const p of POINTS) {
+          const idx = getSliceIndex(p, dim);
+          if (groups[idx]) groups[idx].prs.push(p.pr);
+        }
+
+        listEl.innerHTML = "";
+        for (let idx = groups.length - 1; idx >= 0; idx--) {
+          const g = groups[idx];
+          g.prs.sort((a, b) => a - b);
+          const n = g.prs.length;
+          const med = n ? g.prs[Math.floor(n / 2)] : 0;
+          const rgb = prToRgb(med);
+          const hex = `rgb(${Math.round(rgb[0]*255)},${Math.round(rgb[1]*255)},${Math.round(rgb[2]*255)})`;
+
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "slice-card" + (state.isolatedSlice === idx ? " selected" : "");
+          card.innerHTML = `
+            <div class="slice-row">
+              <span class="slice-name">${g.name}</span>
+              <span class="slice-pr" style="color:${hex}">PR ${med}</span>
+            </div>
+            <div class="slice-meta">${n.toLocaleString()} ${lang === "zh" ? "人" : "pts"} · ${Math.round((n / SAMPLE_COUNT) * 100)}%</div>
+            <div class="slice-bar"><span style="width:${med}%;background:${hex};"></span></div>
+          `;
+          card.addEventListener("click", () => {
+            if (state.isolatedSlice === idx) {
+              state.isolatedSlice = -1;
+              tweenCam({ pitch: 30 * DEG, tz: 0.55, dist: 3.3 });
+            } else {
+              state.isolatedSlice = idx;
+              const zTarget = getSliceZ(idx, labels.length);
+              tweenCam({ pitch: 22 * DEG, tz: zTarget, dist: 2.55 });
+            }
+            applyPointHeights(false);
+            renderSliceList();
+          });
+          listEl.appendChild(card);
+        }
+      }
+
+      function setDimension(dim, skipCam) {
+        state.dim = dim;
+        state.isolatedSlice = -1;
+        document.querySelectorAll(".dim-tab").forEach((el) => {
+          el.classList.toggle("active", el.dataset.dim === dim);
+        });
+        applyPointHeights(true);
+        renderSliceList();
+        if (!skipCam) {
+          if (dim === "map") tweenCam({ yaw: YAW0, pitch: PITCH0, dist: 3.15, tz: 0.25 });
+          else tweenCam({ pitch: 28 * DEG, dist: 3.45, tz: 0.62 });
+        }
+      }
+
+      let MV_BPM = initBpm;
+      let BEAT_SEC = 60 / MV_BPM;
+      const TOTAL_BEATS = 96;
+      let TOTAL_MV_SEC = TOTAL_BEATS * BEAT_SEC;
+
+      document.getElementById("mvBpmDisplay").textContent = String(MV_BPM);
+
+      const BEAT_CUE_SHEET = [
+        { beat: 0,  dim: "map",       iso: -1, yaw: 55, pitch: 44, dist: 3.25, tz: 0.22, zh: "台灣 1,500 個匿名音場與選擇光點", en: "1,500 Anonymized Choices Across Taiwan" },
+        { beat: 12, dim: "housing",   iso: -1, yaw: 44, pitch: 26, dist: 3.40, tz: 0.64, zh: "住法與聲部織體斷層：買房 / 多聲部 PR 87", en: "Housing & Voice Divide Hits PR 87" },
+        { beat: 24, dim: "housing",   iso: 3,  yaw: 62, pitch: 20, dist: 2.55, tz: 1.05, zh: "高門檻群體占六成・精準垂直孤立聚焦", en: "Top 13% Slice Isolated in 3D" },
+        { beat: 36, dim: "childcare", iso: -1, yaw: 38, pitch: 25, dist: 3.45, tz: 0.68, zh: "托育與樂器編制對照：空間密度與音壓分層", en: "Childcare & Instrumentation Layers" },
+        { beat: 52, dim: "school",    iso: 3,  yaw: 72, pitch: 22, dist: 2.65, tz: 1.02, zh: "教育路徑與演奏難度分級：張力頂點", en: "Education & Difficulty Peaks" },
+        { beat: 68, dim: "pr",        iso: -1, yaw: 55, pitch: 88, dist: 3.00, tz: 0.40, zh: "門檻 PR 連續光譜：青藍至鮮紅階層斷層", en: "Threshold PR Continuous Gradient" },
+        { beat: 80, dim: "verdict",   iso: -1, yaw: 48, pitch: 46, dist: 3.15, tz: 0.55, zh: "通過門檻與未通過之雙峰對比臨界線", en: "Passed vs. Failed Binary Divide" },
+        { beat: 90, dim: "map",       iso: -1, yaw: 55, pitch: 42, dist: 3.25, tz: 0.22, zh: "零影片生成 AI・純原生 WebGL 節拍同步運算", en: "Zero Video GenAI · Pure WebGL Render" }
+      ];
+
+      const mv = {
+        playing: false, startPerf: 0, elapsed: 0, lastBeat: -1, lastCueIdx: -1,
+        audioOn: true, audioCtx: null, analyser: null, audioSrcNode: null,
+        audioEl: document.getElementById("mvAudioElement"),
+        hasRealAudio: false
+      };
+
+      function initAudioSystem() {
+        if (mv.audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        mv.audioCtx = new AC();
+        mv.analyser = mv.audioCtx.createAnalyser();
+        mv.analyser.fftSize = 64;
+        
+        if (mv.audioEl) {
+          try {
+            mv.audioSrcNode = mv.audioCtx.createMediaElementSource(mv.audioEl);
+            mv.audioSrcNode.connect(mv.analyser);
+            mv.analyser.connect(mv.audioCtx.destination);
+            mv.hasRealAudio = true;
+          } catch (e) {
+            mv.hasRealAudio = false;
+          }
+        }
+      }
+
+      function triggerClickBeep(isDownbeat) {
+        if (!mv.audioOn) return;
+        initAudioSystem();
+        const ctx = mv.audioCtx;
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+
+        // High quality synthesized tech percussion pulse
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isDownbeat ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(isDownbeat ? 780 : 520, now);
+        osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 120 : 220, now + 0.08);
+        gain.gain.setValueAtTime(isDownbeat ? 0.12 : 0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      function updateMvUI() {
+        const curBeat = Math.floor(mv.elapsed / BEAT_SEC);
+        const ledIdx = ((curBeat % 4) + 4) % 4;
+        document.querySelectorAll(".beat-led").forEach((el, idx) => {
+          el.classList.toggle("lit", mv.playing && idx === ledIdx);
+        });
+        document.getElementById("beatCounter").textContent = `BEAT ${String(curBeat + 1).padStart(3, "0")}`;
+        document.getElementById("mvProgress").value = Math.round((mv.elapsed / TOTAL_MV_SEC) * 1000);
+        const fmt = (s) => {
+          const m = Math.floor(s / 60);
+          const sec = (s % 60).toFixed(1).padStart(4, "0");
+          return `${String(m).padStart(2, "0")}:${sec}`;
+        };
+        document.getElementById("mvTime").textContent = `${fmt(mv.elapsed)} / ${fmt(TOTAL_MV_SEC)}`;
+      }
+
+      function stepMv(now) {
+        if (!mv.playing) return;
+        mv.elapsed = (now - mv.startPerf) / 1000;
+        if (mv.elapsed >= TOTAL_MV_SEC) {
+          mv.startPerf = now;
+          mv.elapsed = 0;
+          mv.lastBeat = -1;
+          mv.lastCueIdx = -1;
+          if (mv.hasRealAudio && mv.audioEl) {
+            mv.audioEl.currentTime = 0;
+            mv.audioEl.play().catch(() => {});
+          }
+        }
+        const beatFloat = mv.elapsed / BEAT_SEC;
+        const beatInt = Math.floor(beatFloat);
+        const beatFrac = beatFloat - beatInt;
+        
+        // Fast decay beat pulse (0.35 max)
+        state.beatPulse = Math.max(0, 1.0 - beatFrac * 2.6) * (beatInt % 4 === 0 ? 1.0 : 0.65);
+
+        if (beatInt !== mv.lastBeat) {
+          mv.lastBeat = beatInt;
+          triggerClickBeep(beatInt % 4 === 0);
+        }
+
+        let cueIdx = 0;
+        for (let i = 0; i < BEAT_CUE_SHEET.length; i++) {
+          if (beatInt >= BEAT_CUE_SHEET[i].beat) cueIdx = i;
+        }
+        if (cueIdx !== mv.lastCueIdx) {
+          mv.lastCueIdx = cueIdx;
+          const cue = BEAT_CUE_SHEET[cueIdx];
+          setDimension(cue.dim, true);
+          state.isolatedSlice = cue.iso;
+          applyPointHeights(true);
+          renderSliceList();
+          tweenCam({ yaw: cue.yaw * DEG, pitch: cue.pitch * DEG, dist: cue.dist, tz: cue.tz }, 1200);
+          document.getElementById("mvCaptionText").textContent = lang === "zh" ? cue.zh : cue.en;
+        }
+        cam.yaw += 0.0016;
+        updateMvUI();
+      }
+
+      let dragMode = null, downX = 0, downY = 0, movedDist = 0;
+      let initialPinchDist = null, initialPinchCamDist = null;
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      
+      // Pointer & Touch Events
+      canvas.addEventListener("pointerdown", (e) => {
+        dragMode = e.button === 2 || e.shiftKey ? "pan" : "orbit";
+        downX = e.clientX; downY = e.clientY; movedDist = 0;
+        cam.to = null;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!dragMode) return;
+        const dx = e.clientX - downX, dy = e.clientY - downY;
+        movedDist += Math.hypot(dx, dy);
+        downX = e.clientX; downY = e.clientY;
+        if (dragMode === "orbit") {
+          cam.yaw -= dx * 0.0055;
+          cam.pitch = Math.max(8 * DEG, Math.min(89 * DEG, cam.pitch + dy * 0.0055));
+        } else {
+          cam.tx -= dx * 0.0022;
+          cam.ty += dy * 0.0022;
+        }
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (dragMode && movedDist < 6) pickPointAt(e.clientX, e.clientY);
+        dragMode = null;
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        cam.to = null;
+        cam.dist = Math.max(1.1, Math.min(6.5, cam.dist * (1 + e.deltaY * 0.0009)));
+      }, { passive: false });
+
+      // Mobile Touch Pinch-to-zoom
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          dragMode = null;
+          initialPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          initialPinchCamDist = cam.dist;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && initialPinchDist) {
+          const curDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = initialPinchDist / Math.max(curDist, 1);
+          cam.dist = Math.max(1.1, Math.min(6.5, initialPinchCamDist * ratio));
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchend", () => {
+        initialPinchDist = null;
+      }, { passive: true });
+
+      function pickPointAt(cx, cy) {
+        const rect = canvas.getBoundingClientRect();
+        const lx = cx - rect.left, ly = cy - rect.top;
+        if (lx < 0 || ly < 0 || lx > rect.width || ly > rect.height) return;
+        const mvp = buildMVP(rect.width / rect.height);
+        let best = -1, bestD = 22;
+        const t = ease(state.tweenT);
+        for (let i = 0; i < SAMPLE_COUNT; i++) {
+          if (ptAlpha[i] < 0.25) continue;
+          const x = POINTS[i].x, y = POINTS[i].y;
+          const z = ptZ0[i] + (ptZ1[i] - ptZ0[i]) * t;
+          const w = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+          if (w <= 0.01) continue;
+          const sx = ((mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12]) / w * 0.5 + 0.5) * rect.width;
+          const sy = (0.5 - (mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13]) / w * 0.5) * rect.height;
+          const d = Math.hypot(sx - lx, sy - ly);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        state.selectedPt = best;
+        ptSel.fill(0);
+        if (best >= 0) ptSel[best] = 1.0;
+        if (gl) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, ptSelBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, ptSel);
+        }
+        const card = document.getElementById("inspectCard");
+        if (best >= 0) {
+          const p = POINTS[best];
+          const dimH = (lang === "zh" ? DIMENSIONS.housing.slicesZh : DIMENSIONS.housing.slicesEn)[p.housing];
+          const dimC = (lang === "zh" ? DIMENSIONS.childcare.slicesZh : DIMENSIONS.childcare.slicesEn)[p.childcare];
+          const dimS = (lang === "zh" ? DIMENSIONS.school.slicesZh : DIMENSIONS.school.slicesEn)[p.school];
+          const rgb = p.rgb;
+          const prEl = document.getElementById("inspectPr");
+          prEl.textContent = `PR ${p.pr}`;
+          prEl.style.color = `rgb(${Math.round(rgb[0]*255)},${Math.round(rgb[1]*255)},${Math.round(rgb[2]*255)})`;
+          document.getElementById("inspectDetails").innerHTML = `
+            <div><strong>${lang === "zh" ? p.hubZh : p.hubEn}</strong></div>
+            <div>${lang === "zh" ? "住法" : "Housing"}: ${dimH}</div>
+            <div>${lang === "zh" ? "托育" : "Care"}: ${dimC}</div>
+            <div>${lang === "zh" ? "學制" : "School"}: ${dimS}</div>
+          `;
+          card.classList.add("visible");
+        } else {
+          card.classList.remove("visible");
+        }
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      function applyI18n() {
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.dataset.i18n;
+          if (k === "playMv" && mv.playing) el.textContent = I18N[lang].pauseMv;
+          else if (k === "aspectRatio") el.textContent = state.isShorts ? I18N[lang].aspectLandscape : I18N[lang].aspectRatio;
+          else if (I18N[lang][k]) el.textContent = I18N[lang][k];
+        });
+        document.getElementById("sliceHeaderTitle").textContent = I18N[lang].sliceHeader;
+        document.getElementById("subtitleText").innerHTML = lang === "zh"
+          ? `音場門檻視覺化 · <strong id="totalCount">${SAMPLE_COUNT.toLocaleString()}</strong> 匿名樣本光點`
+          : `Threshold 3D Map · <strong id="totalCount">${SAMPLE_COUNT.toLocaleString()}</strong> Anonymized Samples`;
+        renderSliceList();
+      }
+
+      function toggleLang() {
+        lang = lang === "zh" ? "en" : "zh";
+        applyI18n();
+        showToast(lang === "zh" ? "切換為繁體中文" : "Switched to English");
+      }
+
+      function toggleTheme() {
+        isDark = !isDark;
+        document.body.classList.toggle("light", !isDark);
+        showToast(isDark ? (lang === "zh" ? "深色夜視模式" : "Dark Mode") : (lang === "zh" ? "淺色日照模式" : "Light Mode"));
+      }
+
+      document.querySelectorAll(".dim-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (mv.playing) toggleMv(false);
+          setDimension(btn.dataset.dim, false);
+        });
+      });
+
+      document.getElementById("sliceBack").addEventListener("click", () => {
+        state.isolatedSlice = -1;
+        applyPointHeights(false);
+        renderSliceList();
+        tweenCam({ pitch: 28 * DEG, tz: 0.62, dist: 3.45 });
+      });
+
+      document.getElementById("btnTopDown").addEventListener("click", () => {
+        tweenCam({ yaw: 0, pitch: 89 * DEG, dist: 3.1, tz: 0.1 });
+      });
+      document.getElementById("btnResetCam").addEventListener("click", () => {
+        tweenCam({ yaw: YAW0, pitch: PITCH0, dist: 3.15, tx: -0.05, ty: 0.0, tz: 0.25 });
+      });
+      document.getElementById("btnAspectRatio").addEventListener("click", () => {
+        state.isShorts = !state.isShorts;
+        stageEl.classList.toggle("shorts-mode", state.isShorts);
+        applyI18n();
+        showToast(state.isShorts ? "切換為 9:16 直式短影音 (Shorts / Reels)" : "切換為 16:9 寬螢幕劇院模式");
+      });
+      document.getElementById("btnToggleSettings").addEventListener("click", () => {
+        document.getElementById("settingsPanel").classList.toggle("collapsed");
+      });
+      document.getElementById("btnLang").addEventListener("click", toggleLang);
+      document.getElementById("btnTheme").addEventListener("click", toggleTheme);
+      document.getElementById("btnCloseInspect").addEventListener("click", () => {
+        state.selectedPt = -1;
+        ptSel.fill(0);
+        if (gl) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, ptSelBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, ptSel);
+        }
+        document.getElementById("inspectCard").classList.remove("visible");
+      });
+
+      document.getElementById("ctrlExag").addEventListener("input", (e) => {
+        state.exag = parseFloat(e.target.value);
+        document.getElementById("valExag").textContent = state.exag.toFixed(1) + "x";
+        applyPointHeights(false);
+      });
+      document.getElementById("ctrlPtSize").addEventListener("input", (e) => {
+        state.ptSize = parseFloat(e.target.value);
+        document.getElementById("valPtSize").textContent = state.ptSize.toFixed(1) + "px";
+      });
+      document.getElementById("ctrlSpacing").addEventListener("input", (e) => {
+        state.spacing = parseFloat(e.target.value);
+        document.getElementById("valSpacing").textContent = state.spacing.toFixed(1) + "x";
+        applyPointHeights(false);
+      });
+      document.getElementById("ctrlBloom").addEventListener("input", (e) => {
+        state.bloom = parseFloat(e.target.value);
+        document.getElementById("valBloom").textContent = state.bloom.toFixed(1);
+      });
+      document.getElementById("ctrlDesat").addEventListener("input", (e) => {
+        state.desat = parseFloat(e.target.value);
+        document.getElementById("valDesat").textContent = state.desat.toFixed(2);
+      });
+      document.getElementById("ctrlStem").addEventListener("click", (e) => {
+        state.stemOn = state.stemOn > 0.5 ? 0.0 : 1.0;
+        e.currentTarget.classList.toggle("active", state.stemOn > 0.5);
+      });
+      document.getElementById("ctrlTilt").addEventListener("click", (e) => {
+        state.tiltOn = !state.tiltOn;
+        stageEl.classList.toggle("tilt-on", state.tiltOn);
+        e.currentTarget.classList.toggle("active", state.tiltOn);
+      });
+
+      function toggleMv(force) {
+        initAudioSystem();
+        mv.playing = typeof force === "boolean" ? force : !mv.playing;
+        const btn = document.getElementById("btnMvPlay");
+        btn.classList.toggle("active", mv.playing);
+        btn.querySelector("span").textContent = mv.playing ? I18N[lang].pauseMv : I18N[lang].playMv;
+        document.getElementById("mvCaption").classList.toggle("visible", mv.playing);
+        if (mv.playing) {
+          mv.startPerf = performance.now() - mv.elapsed * 1000;
+          mv.lastBeat = -1;
+          mv.lastCueIdx = -1;
+          if (mv.hasRealAudio && mv.audioEl && mv.audioOn) {
+            mv.audioEl.currentTime = mv.elapsed;
+            mv.audioEl.play().catch(() => {});
+          }
+        } else {
+          state.beatPulse = 0.0;
+          if (mv.audioEl) mv.audioEl.pause();
+          updateMvUI();
+        }
+      }
+
+      document.getElementById("btnMvPlay").addEventListener("click", () => toggleMv());
+      document.getElementById("btnAudioPulse").addEventListener("click", (e) => {
+        mv.audioOn = !mv.audioOn;
+        e.currentTarget.classList.toggle("active", mv.audioOn);
+        if (mv.audioEl) {
+          if (mv.audioOn && mv.playing) mv.audioEl.play().catch(() => {});
+          else mv.audioEl.pause();
+        }
+        showToast(mv.audioOn ? `${MV_BPM} BPM 音訊播放已開啟` : `${MV_BPM} BPM 音訊已靜音`);
+      });
+      document.getElementById("mvProgress").addEventListener("input", (e) => {
+        mv.elapsed = (parseFloat(e.target.value) / 1000) * TOTAL_MV_SEC;
+        mv.startPerf = performance.now() - mv.elapsed * 1000;
+        mv.lastCueIdx = -1;
+        if (mv.audioEl && mv.playing) {
+          mv.audioEl.currentTime = mv.elapsed;
+        }
+        updateMvUI();
+      });
+
+      function bindAttr(prog, name, buf, size) {
+        const loc = gl.getAttribLocation(prog, name);
+        if (loc < 0) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      }
+
+      function render(now) {
+        requestAnimationFrame(render);
+        const rect = stageEl.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+        }
+
+        if (state.tweenT < 1.0) state.tweenT = Math.min(1.0, (now - state.tweenStart) / state.tweenDur);
+        if (cam.to) {
+          const ct = Math.min(1.0, (now - cam.animStart) / cam.animDur);
+          const ek = ease(ct);
+          cam.yaw = cam.from.yaw + (cam.to.yaw - cam.from.yaw) * ek;
+          cam.pitch = cam.from.pitch + (cam.to.pitch - cam.from.pitch) * ek;
+          cam.dist = cam.from.dist + (cam.to.dist - cam.from.dist) * ek;
+          cam.tx = cam.from.tx + (cam.to.tx - cam.from.tx) * ek;
+          cam.ty = cam.from.ty + (cam.to.ty - cam.from.ty) * ek;
+          cam.tz = cam.from.tz + (cam.to.tz - cam.from.tz) * ek;
+          if (ct >= 1.0) cam.to = null;
+        }
+        stepMv(now);
+
+        if (!gl) return;
+        gl.viewport(0, 0, w, h);
+        if (isDark) gl.clearColor(0.012, 0.020, 0.031, 1.0);
+        else gl.clearColor(0.956, 0.945, 0.918, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        const mvp = buildMVP(w / h);
+
+        gl.useProgram(progTer);
+        bindAttr(progTer, "aPos", terPosBuf, 3);
+        bindAttr(progTer, "aNorm", terNormBuf, 3);
+        bindAttr(progTer, "aVeg", terVegBuf, 1);
+        gl.uniformMatrix4fv(gl.getUniformLocation(progTer, "uMVP"), false, mvp);
+        gl.uniform1f(gl.getUniformLocation(progTer, "uExag"), state.exag);
+        gl.uniform3f(gl.getUniformLocation(progTer, "uSunDir"), -0.65, 0.55, 0.52);
+        gl.uniform1f(gl.getUniformLocation(progTer, "uC"), state.desat);
+        gl.uniform3f(gl.getUniformLocation(progTer, "uFogColor"), isDark ? 0.012 : 0.956, isDark ? 0.020 : 0.945, isDark ? 0.031 : 0.918);
+        gl.uniform1f(gl.getUniformLocation(progTer, "uFog"), 0.85);
+        gl.uniform1f(gl.getUniformLocation(progTer, "uDark"), isDark ? 1.0 : 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, terrain.count);
+
+        gl.useProgram(progLine);
+        bindAttr(progLine, "aPos", mapLineBuf, 3);
+        gl.uniformMatrix4fv(gl.getUniformLocation(progLine, "uMVP"), false, mvp);
+        gl.uniform1f(gl.getUniformLocation(progLine, "uExag"), state.exag);
+        gl.uniform1f(gl.getUniformLocation(progLine, "uSliceZ"), 0.0);
+        gl.uniform1f(gl.getUniformLocation(progLine, "uUseSliceZ"), 0.0);
+        gl.uniform4f(gl.getUniformLocation(progLine, "uColor"),
+          isDark ? 0.0 : 0.05, isDark ? 0.90 : 0.35, isDark ? 1.0 : 0.58, isDark ? 0.40 : 0.45);
+        gl.drawArrays(gl.LINES, 0, lines.mapLineCount);
+
+        if (state.dim !== "map") {
+          const total = DIMENSIONS[state.dim].slicesZh.length;
+          bindAttr(progLine, "aPos", sliceBoxBuf, 3);
+          gl.uniform1f(gl.getUniformLocation(progLine, "uUseSliceZ"), 1.0);
+          for (let s = 0; s < total; s++) {
+            const isSel = state.isolatedSlice === s;
+            const alpha = state.isolatedSlice === -1 ? 0.28 : isSel ? 0.76 : 0.05;
+            gl.uniform1f(gl.getUniformLocation(progLine, "uSliceZ"), getSliceZ(s, total));
+            gl.uniform4f(gl.getUniformLocation(progLine, "uColor"),
+              isDark ? 0.55 : 0.1, isDark ? 0.85 : 0.4, isDark ? 1.0 : 0.75, alpha);
+            gl.drawArrays(gl.LINES, 0, lines.sliceBoxCount);
+          }
+        }
+
+        if (state.dim !== "map" && state.stemOn > 0.5) {
+          gl.depthMask(false);
+          gl.useProgram(progStem);
+          bindAttr(progStem, "aXY", stXYBuf, 2);
+          bindAttr(progStem, "aZGround", stZGroundBuf, 1);
+          bindAttr(progStem, "aZ0", stZ0Buf, 1);
+          bindAttr(progStem, "aZ1", stZ1Buf, 1);
+          bindAttr(progStem, "aD", stDelayBuf, 1);
+          bindAttr(progStem, "aEnd", stEndBuf, 1);
+          bindAttr(progStem, "aColor", stColorBuf, 3);
+          bindAttr(progStem, "aAlpha", stAlphaBuf, 1);
+          gl.uniformMatrix4fv(gl.getUniformLocation(progStem, "uMVP"), false, mvp);
+          gl.uniform1f(gl.getUniformLocation(progStem, "uT"), state.tweenT);
+          gl.uniform1f(gl.getUniformLocation(progStem, "uStemOn"), state.stemOn);
+          gl.drawArrays(gl.LINES, 0, SAMPLE_COUNT * 2);
+          gl.depthMask(true);
+        }
+
+        gl.depthMask(false);
+        gl.useProgram(progPt);
+        bindAttr(progPt, "aXY", ptXYBuf, 2);
+        bindAttr(progPt, "aZ0", ptZ0Buf, 1);
+        bindAttr(progPt, "aZ1", ptZ1Buf, 1);
+        bindAttr(progPt, "aD", ptDelayBuf, 1);
+        bindAttr(progPt, "aColor", ptColorBuf, 3);
+        bindAttr(progPt, "aAlpha", ptAlphaBuf, 1);
+        bindAttr(progPt, "aSel", ptSelBuf, 1);
+        gl.uniformMatrix4fv(gl.getUniformLocation(progPt, "uMVP"), false, mvp);
+        gl.uniform1f(gl.getUniformLocation(progPt, "uT"), state.tweenT);
+        gl.uniform1f(gl.getUniformLocation(progPt, "uPtSize"), state.ptSize * dpr);
+        gl.uniform1f(gl.getUniformLocation(progPt, "uBeatPulse"), state.beatPulse);
+        gl.uniform1f(gl.getUniformLocation(progPt, "uBloom"), state.bloom);
+        gl.uniform1f(gl.getUniformLocation(progPt, "uOpacity"), 0.95);
+        gl.drawArrays(gl.POINTS, 0, SAMPLE_COUNT);
+        gl.depthMask(true);
+      }
+
+      applyPointHeights(false);
+      applyI18n();
+      updateMvUI();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>

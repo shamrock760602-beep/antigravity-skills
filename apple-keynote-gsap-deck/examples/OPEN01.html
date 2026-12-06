@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>動態設計美學總集 // 30秒視覺展演</title>
+  <style>
+    :root {
+      --bg-dark: #07080c;
+      --swiss-cream: #f4f0e6;
+      --swiss-red: #ff2a00;
+      --swiss-black: #0d0e11;
+      --cyber-cyan: #00f5d4;
+      --cyber-blue: #00bbf9;
+      --cyber-amber: #ffbe0b;
+      --fluid-magenta: #ff007f;
+      --fluid-violet: #7b2cbf;
+      --fluid-gold: #ff9e00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #020305;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      user-select: none;
+      color: #fff;
+    }
+
+    /* 16:9 標準影視級畫布容器 */
+    .stage {
+      position: relative;
+      width: min(100vw, 177.778vh);
+      height: min(56.25vw, 100vh);
+      background: var(--bg-dark);
+      overflow: hidden;
+      box-shadow: 0 0 90px rgba(0, 0, 0, 0.9), 0 0 1px rgba(255, 255, 255, 0.2);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 頂部章節指示器 */
+    .top-bar {
+      position: absolute;
+      top: 2.6%;
+      left: 3%;
+      right: 3%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+      mix-blend-mode: difference;
+      font-size: clamp(11px, 0.95vw, 15px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #ffffff;
+    }
+
+    .chapter-pills {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      padding: 4px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(0, 0, 0, 0.35);
+      color: rgba(255, 255, 255, 0.75);
+      font-size: clamp(10px, 0.8vw, 13px);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill.active {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 900;
+    }
+
+    /* 底部控制列與 30 秒時間軸 */
+    .hud-footer {
+      position: absolute;
+      bottom: 2.4%;
+      left: 3%;
+      right: 3%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 10;
+      font-size: clamp(11px, 0.85vw, 13px);
+      letter-spacing: 0.1em;
+      background: rgba(8, 10, 15, 0.76);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+
+    .ctrl-btn.audio-on {
+      border-color: #00f5d4;
+      color: #00f5d4;
+    }
+
+    .scrubber {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      position: relative;
+      cursor: pointer;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff2a00 0%, #00f5d4 50%, #ff007f 80%, #ffbe0b 100%);
+    }
+
+    .scrubber-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .scrubber-ticks span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .time-code {
+      min-width: 135px;
+      text-align: right;
+      color: rgba(255, 255, 255, 0.9);
+      font-variant-numeric: tabular-nums;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top-bar">
+      <div id="theme-indicator">第一章 // 包浩斯幾何與動能字體</div>
+      <div class="chapter-pills">
+        <div class="pill active" data-jump="0">壹・幾何構成 [00秒]</div>
+        <div class="pill" data-jump="8">貳・全息數據 [08秒]</div>
+        <div class="pill" data-jump="16">參・流體幻境 [16秒]</div>
+        <div class="pill" data-jump="24">肆・萬象歸一 [24秒]</div>
+      </div>
+    </div>
+
+    <canvas id="reel-canvas" width="1920" height="1080"></canvas>
+
+    <div class="hud-footer">
+      <button class="ctrl-btn" id="play-btn">暫停 [空白鍵]</button>
+      <button class="ctrl-btn" id="restart-btn">重新播放</button>
+      <button class="ctrl-btn" id="audio-btn">合成音軌：關閉</button>
+      <div class="scrubber" id="scrubber" title="拖曳或點擊跳轉 30 秒時間軸">
+        <div class="scrubber-fill" id="scrubber-fill"></div>
+        <div class="scrubber-ticks">
+          <span style="left: 26.666%" title="08.0秒：第二章 賽博全息數據"></span>
+          <span style="left: 53.333%" title="16.0秒：第三章 流體有機超現實"></span>
+          <span style="left: 80.000%" title="24.0秒：第四章 萬象歸一終章"></span>
+        </div>
+      </div>
+      <div class="time-code" id="time-code">00.00秒 / 30.00秒</div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 30 秒中文動態設計作品集引擎 (1920x1080 @ 60FPS)
+     * 內含四大動態設計主題與無縫轉場 (Match-Cut Transitions)：
+     * - 00.0s ~ 08.0s [主題一] 包浩斯幾何與瑞士動能字體 (幾何構成・動能韻律)
+     * - 08.0s ~ 16.0s [主題二] 賽博全息數據流與 3D 量子天體儀 (量子觀測・多維矩陣)
+     * - 16.0s ~ 24.0s [主題三] 流體有機變形與復古未來天體奇境 (有機蛻變・星海律動)
+     * - 24.0s ~ 30.0s [主題四] 多維超聚合視覺交響與品牌終章 (萬象歸一・動態造極)
+     * ============================================================================
+     */
+
+    const canvas = document.getElementById("reel-canvas");
+    const ctx = canvas.getContext("2d");
+    const W = 1920;
+    const H = 1080;
+    const CX = W / 2;
+    const CY = H / 2;
+    const DURATION = 30.0;
+    const FONT_SANS = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
+    const FONT_MONO = "'JetBrains Mono', 'Consolas', 'Noto Sans TC', monospace";
+
+    // --- 數學與緩動函數庫 (Smooth Easing Library) ---
+    const PI = Math.PI;
+    const TAU = Math.PI * 2;
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const norm = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeInCubic = (x) => x * x * x;
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutExpo = (x) => (x === 1 ? 1 : 1 - Math.pow(2, -10 * x));
+    const easeInOutQuint = (x) => (x < 0.5 ? 16 * x * x * x * x * x : 1 - Math.pow(-2 * x + 2, 5) / 2);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+    const easeOutElastic = (x) => {
+      if (x === 0 || x === 1) return x;
+      return Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * ((2 * PI) / 3)) + 1;
+    };
+
+    // --- 預先產生二十面體 3D 頂點與稜線 (供主題二 3D 投影使用) ---
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const rawVerts = [
+      [-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0],
+      [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI],
+      [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]
+    ].map(([x, y, z]) => {
+      const l = Math.hypot(x, y, z);
+      return { x: x / l, y: y / l, z: z / l };
+    });
+
+    const icoEdges = [];
+    for (let i = 0; i < rawVerts.length; i++) {
+      for (let j = i + 1; j < rawVerts.length; j++) {
+        const d = Math.hypot(
+          rawVerts[i].x - rawVerts[j].x,
+          rawVerts[i].y - rawVerts[j].y,
+          rawVerts[i].z - rawVerts[j].z
+        );
+        if (d < 1.2) icoEdges.push([i, j]);
+      }
+    }
+
+    function rotate3D(v, rx, ry, rz) {
+      let { x, y, z } = v;
+      let cy = Math.cos(rx), sy = Math.sin(rx);
+      let y1 = y * cy - z * sy, z1 = y * sy + z * cy;
+      let cx = Math.cos(ry), sx = Math.sin(ry);
+      let x2 = x * cx + z1 * sx, z2 = -x * sx + z1 * cx;
+      let cz = Math.cos(rz), sz = Math.sin(rz);
+      let x3 = x2 * cz - y1 * sz, y3 = x2 * sz + y1 * cz;
+      return { x: x3, y: y3, z: z2 };
+    }
+
+    // ============================================================================
+    // 【主題一：00.0s ~ 08.0s】包浩斯幾何構成與動能漢字排版
+    // ============================================================================
+    function renderAct1(t) {
+      ctx.fillStyle = "#f4f0e6";
+      ctx.fillRect(0, 0, W, H);
+
+      // 動態包浩斯建築網格線 (0~1.4s 描繪展開)
+      const gridProg = easeInOutCubic(norm(t, 0.1, 1.4));
+      ctx.strokeStyle = "rgba(13, 14, 17, 0.14)";
+      ctx.lineWidth = 2;
+      const cols = 6;
+      const rows = 4;
+      for (let i = 1; i < cols; i++) {
+        const x = (W / cols) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H * gridProg);
+        ctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        const y = (H / rows) * j;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W * gridProg, y);
+        ctx.stroke();
+      }
+
+      // 階段 1A (0.0s ~ 3.8s)：巨型幾何色塊切片與彈跳圓盤
+      const slice1 = easeOutExpo(norm(t, 0.15, 1.1));
+      const slice2 = easeOutExpo(norm(t, 0.35, 1.3));
+      const shiftOut = easeInOutCubic(norm(t, 3.2, 4.2));
+
+      ctx.save();
+      // 左側包浩斯朱紅巨型斜切塊
+      ctx.fillStyle = "#ff2a00";
+      ctx.beginPath();
+      const redW = lerp(0, 740, slice1) * (1 - shiftOut * 0.4);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(redW, 0);
+      ctx.lineTo(redW - 180, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // 右側墨黑結構方塊與動態條紋
+      const blkX = lerp(W, 1180, slice2) + shiftOut * 200;
+      ctx.fillStyle = "#0d0e11";
+      ctx.fillRect(blkX, 0, W - blkX, H);
+
+      // 條紋裝飾矩陣
+      ctx.fillStyle = "#f4f0e6";
+      for (let i = 0; i < 9; i++) {
+        const barH = 26;
+        const barY = 140 + i * 54;
+        const barW = easeOutCubic(norm(t, 0.6 + i * 0.06, 1.6 + i * 0.06)) * 420;
+        ctx.fillRect(blkX + 80, barY, barW, barH);
+      }
+
+      // 中央包浩斯三原色幾何組件 (圓、三角、方框旋轉交錯)
+      const geoScale = easeOutBack(norm(t, 0.25, 1.15));
+      const geoRot = easeInOutCubic(norm(t, 1.2, 4.0)) * (PI * 0.5);
+      ctx.translate(CX - 40, CY);
+      ctx.scale(geoScale, geoScale);
+
+      ctx.save();
+      ctx.rotate(geoRot);
+      ctx.strokeStyle = "#0d0e11";
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, 230, 0, PI * 1.45);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffb703";
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, 230, PI * 1.5, PI * 1.95);
+      ctx.stroke();
+      ctx.restore();
+
+      const splitOffset = Math.sin(t * 2.8) * 28 * norm(t, 1.0, 3.5);
+      ctx.save();
+      ctx.translate(-splitOffset, -splitOffset * 0.5);
+      ctx.fillStyle = "#0d0e11";
+      ctx.beginPath();
+      ctx.arc(0, 0, 165, PI * 0.5, PI * 1.5);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(splitOffset, splitOffset * 0.5);
+      ctx.fillStyle = "#ffb703";
+      ctx.beginPath();
+      ctx.arc(0, 0, 165, -PI * 0.5, PI * 0.5);
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+
+      // 動態漢字巨型海報排版
+      ctx.save();
+      const typoSlide = easeOutExpo(norm(t, 0.4, 1.5));
+      const typoPhase2 = easeInOutQuint(norm(t, 3.4, 4.6));
+
+      ctx.font = `900 156px ${FONT_SANS}`;
+      ctx.textBaseline = "middle";
+
+      // 第一階段文字 (0.4s ~ 4.2s)：「形隨律動」／「純粹構成」
+      if (t < 4.5) {
+        const alpha1 = 1 - norm(t, 3.6, 4.3);
+        ctx.globalAlpha = alpha1;
+
+        const x1 = lerp(-600, 110, typoSlide) - typoPhase2 * 500;
+        ctx.fillStyle = "#f4f0e6";
+        ctx.fillText("形隨", x1, 225);
+
+        ctx.fillStyle = "#0d0e11";
+        ctx.fillText("律動", x1 + 380, 225);
+
+        const x2 = lerp(W + 400, 110, easeOutExpo(norm(t, 0.65, 1.75))) + typoPhase2 * 600;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#0d0e11";
+        ctx.strokeText("動能", x2, 855);
+        ctx.fillStyle = "#ff2a00";
+        ctx.fillText("美學", x2 + 380, 855);
+      }
+
+      // 第二階段 (3.5s ~ 7.4s)：跑馬燈字帶與包浩斯機械之眼
+      if (t >= 3.5) {
+        const p2 = easeOutExpo(norm(t, 3.5, 4.6));
+        ctx.globalAlpha = 1;
+
+        // 頂部與底部高速跑馬燈字帶
+        ctx.fillStyle = "#0d0e11";
+        ctx.fillRect(0, 85, W * p2, 74);
+        ctx.fillRect(W * (1 - p2), H - 159, W * p2, 74);
+
+        ctx.font = `800 36px ${FONT_SANS}`;
+        ctx.fillStyle = "#f4f0e6";
+        const scrollX = (t * 260) % 960;
+        for (let k = -1; k < 3; k++) {
+          ctx.fillText("包浩斯幾何構成 // 國際主義網格系統 // 極致精準比例 // ", k * 960 - scrollX, 123);
+          ctx.fillText("壹・視覺建築與動態韻律 // 點線面張力解構 // ", k * 960 + scrollX - 480, H - 121);
+        }
+
+        // 中央巨型幾何之眼 (4.0s ~ 7.5s 開合並作為進入主題二的無縫轉場孔洞)
+        const eyeOpen = easeOutBack(norm(t, 4.0, 5.2));
+        ctx.save();
+        ctx.translate(CX, CY);
+
+        const rayCount = 24;
+        const rayProgress = easeOutCubic(norm(t, 4.2, 5.6));
+        for (let i = 0; i < rayCount; i++) {
+          const ang = (i / rayCount) * TAU + t * 0.35;
+          const r1 = 240;
+          const r2 = 240 + (i % 2 === 0 ? 180 : 95) * rayProgress;
+          ctx.strokeStyle = i % 3 === 0 ? "#ff2a00" : "#0d0e11";
+          ctx.lineWidth = i % 3 === 0 ? 6 : 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#0d0e11";
+        ctx.beginPath();
+        ctx.moveTo(-360 * eyeOpen, 0);
+        ctx.quadraticCurveTo(0, -290 * eyeOpen, 360 * eyeOpen, 0);
+        ctx.quadraticCurveTo(0, 290 * eyeOpen, -360 * eyeOpen, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#ff2a00";
+        ctx.beginPath();
+        ctx.arc(0, 0, 145 * eyeOpen, 0, TAU);
+        ctx.fill();
+
+        ctx.fillStyle = "#f4f0e6";
+        ctx.beginPath();
+        ctx.arc(0, 0, 62 * eyeOpen, 0, TAU);
+        ctx.fill();
+
+        // 左右兩側動能漢字排版字塊
+        const sideTextIn = easeOutCubic(norm(t, 4.4, 5.4));
+        ctx.font = `900 96px ${FONT_SANS}`;
+        ctx.fillStyle = "#0d0e11";
+        ctx.textAlign = "right";
+        ctx.fillText("幾何", -410 * sideTextIn, -35);
+        ctx.fillStyle = "#ff2a00";
+        ctx.fillText("秩序", -410 * sideTextIn, 65);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#0d0e11";
+        ctx.fillText("純粹", 410 * sideTextIn, -35);
+        ctx.fillStyle = "#ff2a00";
+        ctx.fillText("向量", 410 * sideTextIn, 65);
+
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Match-Cut 轉場 (7.1s ~ 8.0s)：瞳孔中心高速擴張為深空黑洞，銜接主題二
+      if (t >= 7.1) {
+        const irisExpand = easeInCubic(norm(t, 7.1, 8.0));
+        const maxR = Math.hypot(CX, CY) * 1.1;
+        ctx.fillStyle = "#050811";
+        ctx.beginPath();
+        ctx.arc(CX, CY, lerp(20, maxR, irisExpand), 0, TAU);
+        ctx.fill();
+
+        ctx.strokeStyle = "#00f5d4";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(CX, CY, lerp(20, maxR * 0.9, irisExpand), 0, TAU);
+        ctx.stroke();
+      }
+    }
+
+    // ============================================================================
+    // 【主題二：08.0s ~ 16.0s】賽博全息數據流與 3D 矩陣天體儀
+    // ============================================================================
+    function renderAct2(t) {
+      const localT = t - 8.0;
+      const enterP = easeOutExpo(norm(t, 8.0, 9.2));
+
+      ctx.fillStyle = "#050811";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.strokeStyle = "rgba(0, 245, 212, 0.08)";
+      ctx.lineWidth = 1;
+      for (let r = 120; r <= 840; r += 120) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * enterP, 0, TAU);
+        ctx.stroke();
+      }
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * TAU;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * 960, Math.sin(ang) * 960);
+        ctx.stroke();
+      }
+
+      const rings = [
+        { r: 370, w: 2.5, color: "#00f5d4", dash: [40, 18, 10, 18], speed: 0.45 },
+        { r: 330, w: 1.8, color: "#00bbf9", dash: [8, 12], speed: -0.7 },
+        { r: 285, w: 3.2, color: "#ffbe0b", dash: [90, 140], speed: 0.95 },
+        { r: 245, w: 1.5, color: "#00f5d4", dash: [15, 25, 5, 25], speed: -0.5 }
+      ];
+
+      rings.forEach((rg, idx) => {
+        const rPop = easeOutBack(norm(localT, idx * 0.12, 0.9 + idx * 0.12));
+        ctx.save();
+        ctx.rotate(localT * rg.speed + idx);
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = rg.w;
+        ctx.setLineDash(rg.dash);
+        ctx.shadowColor = rg.color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(0, 0, rg.r * rPop, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      // 中央即時 3D 投影二十面體量子核心
+      const icoScale = easeOutBack(norm(localT, 0.2, 1.3)) * 185 * (1 + Math.sin(localT * 4) * 0.04);
+      const rx = localT * 0.9;
+      const ry = localT * 1.25;
+      const rz = localT * 0.55;
+
+      const projected = rawVerts.map((v) => {
+        const rot = rotate3D(v, rx, ry, rz);
+        const perspective = 3.2 / (3.2 - rot.z);
+        return {
+          x: rot.x * icoScale * perspective,
+          y: rot.y * icoScale * perspective,
+          z: rot.z
+        };
+      });
+
+      ctx.lineWidth = 2.2;
+      icoEdges.forEach(([i, j]) => {
+        const p1 = projected[i];
+        const p2 = projected[j];
+        const depthAlpha = clamp((p1.z + p2.z + 2) / 3.2, 0.2, 1);
+        ctx.strokeStyle = `rgba(0, 245, 212, ${depthAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      });
+
+      projected.forEach((p) => {
+        const r = p.z > 0 ? 5.5 : 3;
+        ctx.fillStyle = p.z > 0 ? "#ffbe0b" : "#00bbf9";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, TAU);
+        ctx.fill();
+      });
+
+      ctx.restore();
+
+      // 左右兩側中文即時數據流面板
+      const hudIn = easeOutCubic(norm(localT, 0.4, 1.5));
+      ctx.save();
+      ctx.font = `700 16px ${FONT_MONO}`;
+
+      // 左側面板：量子頻譜分析儀
+      const leftX = lerp(-420, 75, hudIn);
+      ctx.strokeStyle = "rgba(0, 245, 212, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(leftX, 160, 350, 740);
+
+      ctx.fillStyle = "#00f5d4";
+      ctx.fillText("量子遙測頻譜分析 // 貳號核心", leftX + 20, 196);
+      ctx.fillStyle = "rgba(0, 245, 212, 0.15)";
+      ctx.fillRect(leftX + 20, 212, 310, 2);
+
+      for (let b = 0; b < 18; b++) {
+        const y = 240 + b * 24;
+        const val = 0.25 + 0.72 * Math.abs(Math.sin(localT * 3.8 + b * 0.55) * Math.cos(localT * 2.1 - b * 0.3));
+        ctx.fillStyle = b % 4 === 0 ? "#ffbe0b" : "#00f5d4";
+        ctx.fillRect(leftX + 24, y, 215 * val, 12);
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillText(`${Math.round(val * 999)} 赫茲`, leftX + 252, y + 11);
+      }
+
+      // 左下正弦波合成器視窗
+      ctx.strokeStyle = "#00bbf9";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x <= 300; x += 5) {
+        const wy = 770 + Math.sin(x * 0.05 + localT * 8) * 36 * Math.sin(x * 0.015 - localT * 3);
+        if (x === 0) ctx.moveTo(leftX + 24 + x, wy);
+        else ctx.lineTo(leftX + 24 + x, wy);
+      }
+      ctx.stroke();
+
+      // 右側面板：天體軌道鎖定與節點負載
+      const rightX = lerp(W + 420, W - 425, hudIn);
+      ctx.strokeStyle = "rgba(0, 187, 249, 0.45)";
+      ctx.strokeRect(rightX, 160, 350, 740);
+
+      ctx.fillStyle = "#00bbf9";
+      ctx.fillText("天體軌道向量鎖定 // 同步率 99.8%", rightX + 20, 196);
+
+      const radCX = rightX + 175;
+      const radCY = 360;
+      ctx.strokeStyle = "rgba(0, 245, 212, 0.35)";
+      ctx.beginPath();
+      ctx.arc(radCX, radCY, 110, 0, TAU);
+      ctx.arc(radCX, radCY, 70, 0, TAU);
+      ctx.arc(radCX, radCY, 30, 0, TAU);
+      ctx.stroke();
+
+      const scanAng = localT * 4.2;
+      ctx.strokeStyle = "#ffbe0b";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(radCX, radCY);
+      ctx.lineTo(radCX + Math.cos(scanAng) * 110, radCY + Math.sin(scanAng) * 110);
+      ctx.stroke();
+
+      ctx.fillStyle = "#00f5d4";
+      for (let l = 0; l < 10; l++) {
+        const numA = ((localT * 123.45 + l * 87.6) % 999).toFixed(2).padStart(6, "0");
+        const numB = ((localT * 543.21 + l * 31.4) % 99).toFixed(1).padStart(4, "0");
+        ctx.fillText(`節點_${l.toString().padStart(2, "0")} : [${numA}] // 負載 ${numB}%`, rightX + 22, 540 + l * 32);
+      }
+      ctx.restore();
+
+      // 中央大標題科技鎖定框 (9.8s ~ 15.0s)
+      if (localT > 1.8) {
+        const lockP = easeOutCubic(norm(localT, 1.8, 2.7));
+        ctx.save();
+        ctx.translate(CX, CY + 365);
+        ctx.globalAlpha = lockP * (1 - norm(localT, 6.8, 7.6));
+        ctx.font = `900 40px ${FONT_SANS}`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.letterSpacing = "16px";
+        ctx.fillText("超維度全息數據觀測儀", 0, 0);
+        ctx.restore();
+      }
+
+      // Match-Cut 轉場 (15.1s ~ 16.0s)
+      if (t >= 15.1) {
+        const r = lerp(0, Math.hypot(CX, CY) * 1.15, easeInCubic(norm(t, 15.35, 16.0)));
+        const grad = ctx.createRadialGradient(CX, CY, 10, CX, CY, Math.max(20, r));
+        grad.addColorStop(0, "#ff9e00");
+        grad.addColorStop(0.5, "#ff007f");
+        grad.addColorStop(1, "#120428");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(CX, CY, r, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // ============================================================================
+    // 【主題三：16.0s ~ 24.0s】流體有機變形與復古未來天體奇境
+    // ============================================================================
+    function renderAct3(t) {
+      const localT = t - 16.0;
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, "#0b031d");
+      skyGrad.addColorStop(0.55, "#240846");
+      skyGrad.addColorStop(1, "#4c0a57");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 1. 巨型復古未來切片落日
+      const sunRise = easeOutCubic(norm(localT, 0.0, 2.2));
+      const sunY = lerp(CY + 220, CY - 75, sunRise);
+      const sunR = 275;
+
+      ctx.save();
+      ctx.beginPath();
+      for (let sy = -sunR; sy <= sunR; sy += 24) {
+        const sliceH = sy < 0 ? 22 : Math.max(4, 22 - (sy / sunR) * 15);
+        ctx.rect(CX - sunR - 20, sunY + sy, sunR * 2 + 40, sliceH);
+      }
+      ctx.clip();
+
+      const sunGrad = ctx.createLinearGradient(CX, sunY - sunR, CX, sunY + sunR);
+      sunGrad.addColorStop(0, "#fff3b0");
+      sunGrad.addColorStop(0.35, "#ff9e00");
+      sunGrad.addColorStop(0.75, "#ff007f");
+      sunGrad.addColorStop(1, "#7b2cbf");
+
+      ctx.fillStyle = sunGrad;
+      ctx.shadowColor = "#ff007f";
+      ctx.shadowBlur = 50;
+      ctx.beginPath();
+      ctx.arc(CX, sunY, sunR * easeOutBack(norm(localT, 0.0, 1.4)), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. 3D 透視地平線流動網格
+      const horizonY = CY + 135;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, horizonY, W, H - horizonY);
+      ctx.clip();
+
+      const floorGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+      floorGrad.addColorStop(0, "#1c0538");
+      floorGrad.addColorStop(1, "#06010f");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      ctx.strokeStyle = "rgba(255, 0, 127, 0.5)";
+      ctx.lineWidth = 2;
+      for (let i = -16; i <= 16; i++) {
+        ctx.beginPath();
+        ctx.moveTo(CX + i * 28, horizonY);
+        ctx.lineTo(CX + i * 260, H);
+        ctx.stroke();
+      }
+
+      const gridSpeed = (localT * 1.6) % 1;
+      for (let j = 0; j < 14; j++) {
+        const p = Math.pow((j + gridSpeed) / 14, 2.3);
+        const y = horizonY + p * (H - horizonY);
+        ctx.strokeStyle = `rgba(0, 245, 212, ${clamp(p * 0.9, 0.1, 0.85)})`;
+        ctx.lineWidth = 1 + p * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. 多層有機流體貝茲波浪絲帶
+      const ribbonConfigs = [
+        { color: "rgba(255, 0, 127, 0.55)", amp: 95, freq: 0.0032, speed: 2.8, yOff: 40 },
+        { color: "rgba(0, 245, 212, 0.50)", amp: 120, freq: 0.0026, speed: -3.4, yOff: 90 },
+        { color: "rgba(255, 158, 0, 0.50)", amp: 75, freq: 0.0040, speed: 4.1, yOff: 150 }
+      ];
+
+      ribbonConfigs.forEach((rb, idx) => {
+        ctx.save();
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 24) {
+          const wave =
+            Math.sin(x * rb.freq + localT * rb.speed + idx) * rb.amp +
+            Math.cos(x * rb.freq * 1.8 - localT * 2.1) * (rb.amp * 0.45);
+          const y = CY + rb.yOff + wave;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = rb.color;
+        ctx.lineWidth = 14 - idx * 3;
+        ctx.shadowColor = rb.color;
+        ctx.shadowBlur = 20;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 4. 中央有機變形液態星核
+      ctx.save();
+      ctx.translate(CX, sunY);
+      const blobScale = easeOutElastic(norm(localT, 0.4, 2.2));
+      ctx.scale(blobScale, blobScale);
+
+      for (let layer = 2; layer >= 0; layer--) {
+        const baseR = 115 + layer * 38;
+        ctx.beginPath();
+        const steps = 90;
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * TAU;
+          const r =
+            baseR +
+            Math.sin(a * 3 + localT * 3.5 + layer) * 22 +
+            Math.cos(a * 5 - localT * 4.8) * 16 +
+            Math.sin(a * 2 + localT * 2.2) * 12;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+
+        if (layer === 0) {
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = "#00f5d4";
+          ctx.shadowBlur = 35;
+          ctx.fill();
+        } else if (layer === 1) {
+          ctx.strokeStyle = "#00f5d4";
+          ctx.lineWidth = 4;
+          ctx.fillStyle = "rgba(0, 245, 212, 0.18)";
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#ffbe0b";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 5. 主題三動態中文標題
+      const titleAlpha = norm(localT, 1.0, 2.0) * (1 - norm(localT, 6.8, 7.6));
+      ctx.save();
+      ctx.globalAlpha = titleAlpha;
+      ctx.font = `900 82px ${FONT_SANS}`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "#ff007f";
+      ctx.shadowBlur = 24;
+      ctx.letterSpacing = "18px";
+      ctx.fillText("流體有機蛻變・星海律動", CX, 155 + Math.sin(localT * 3) * 8);
+      ctx.restore();
+
+      // Match-Cut 轉場 (23.2s ~ 24.0s)：幾何光柵快門收攏
+      if (t >= 23.2) {
+        const shutter = easeInOutQuint(norm(t, 23.2, 24.0));
+        const slices = 8;
+        const sw = W / slices;
+        ctx.fillStyle = "#07080c";
+        for (let s = 0; s < slices; s++) {
+          ctx.fillRect(s * sw, 0, sw * shutter, H);
+        }
+      }
+    }
+
+    // ============================================================================
+    // 【主題四：24.0s ~ 30.0s】萬象歸一：多維超聚合視覺交響終章
+    // ============================================================================
+    function renderAct4(t) {
+      const localT = t - 24.0;
+
+      ctx.fillStyle = "#07080c";
+      ctx.fillRect(0, 0, W, H);
+
+      // 1. 結合主題三：流體能量光波在背景交織
+      for (let w = 0; w < 3; w++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 30) {
+          const y =
+            CY +
+            Math.sin(x * 0.003 + localT * (3 + w) + w * 2) * (160 - localT * 15) *
+            Math.sin(localT * 1.5);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle =
+          w === 0
+            ? "rgba(255, 42, 0, 0.28)"
+            : w === 1
+            ? "rgba(0, 245, 212, 0.28)"
+            : "rgba(255, 0, 127, 0.28)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      // 2. 結合主題一與主題二：包浩斯幾何色塊 + 賽博星環在中央高速聚合為品牌圖騰
+      const converge = easeOutExpo(norm(localT, 0.1, 2.0));
+      ctx.save();
+      ctx.translate(CX, CY - 45);
+
+      ctx.save();
+      ctx.rotate(localT * 0.8);
+      ctx.strokeStyle = "#00f5d4";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([24, 16, 6, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, lerp(720, 310, converge), 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate(-localT * 1.1);
+      ctx.strokeStyle = "#ff2a00";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, lerp(580, 265, converge), 0, PI * 0.65);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffbe0b";
+      ctx.beginPath();
+      ctx.arc(0, 0, lerp(580, 265, converge), PI, PI * 1.65);
+      ctx.stroke();
+      ctx.restore();
+
+      const starScale = easeOutBack(norm(localT, 0.35, 1.8));
+      ctx.save();
+      ctx.scale(starScale, starScale);
+      for (let k = 0; k < 2; k++) {
+        ctx.save();
+        ctx.rotate(k * (PI / 4) + localT * 0.4 * (k === 0 ? 1 : -1));
+        ctx.strokeStyle = k === 0 ? "#ffffff" : "#ff007f";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-135, -135, 270, 270);
+        ctx.restore();
+      }
+      ctx.restore();
+      ctx.restore();
+
+      // 3. 終極中文主標題『動態設計美學總集』滑入與微動態懸浮 (24.8s ~ 30.0s)
+      const titleIn = easeOutExpo(norm(localT, 0.8, 2.2));
+      const floatY = Math.sin(localT * 3.5) * 6;
+
+      ctx.save();
+      ctx.translate(CX, CY - 45 + (1 - titleIn) * 50 + floatY);
+      ctx.globalAlpha = titleIn;
+
+      ctx.fillStyle = "rgba(7, 8, 12, 0.9)";
+      ctx.strokeStyle = "#00f5d4";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-540, -76, 1080, 152);
+      ctx.strokeRect(-540, -76, 1080, 152);
+
+      ctx.fillStyle = "#ff2a00";
+      ctx.fillRect(-540, -76, 18, 152);
+      ctx.fillStyle = "#ff007f";
+      ctx.fillRect(522, -76, 18, 152);
+
+      ctx.font = `900 76px ${FONT_SANS}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.letterSpacing = "22px";
+      ctx.fillText("動態設計美學總集", 11, 0);
+
+      const subIn = easeOutCubic(norm(localT, 1.4, 2.6));
+      ctx.globalAlpha = subIn;
+      ctx.font = `700 22px ${FONT_SANS}`;
+      ctx.letterSpacing = "8px";
+      ctx.fillStyle = "#ffbe0b";
+      ctx.fillText(
+        "壹・包浩斯幾何構成   //   貳・賽博全息數據   //   參・流體有機幻境",
+        0,
+        130
+      );
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // Web Audio API 程序化電子合成音軌
+    // ============================================================================
+    let audioCtx = null;
+    let soundEnabled = false;
+    let lastBeatIndex = -1;
+
+    function triggerSynthNote(freq, duration, type = "sawtooth", gainVal = 0.08) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function updateProceduralAudio(t) {
+      if (!soundEnabled || !audioCtx) return;
+      const stepIndex = Math.floor(t * 4);
+      if (stepIndex !== lastBeatIndex) {
+        lastBeatIndex = stepIndex;
+        if (t < 8.0) {
+          const notes = [110, 220, 164.81, 329.63];
+          triggerSynthNote(notes[stepIndex % 4], 0.18, "triangle", 0.09);
+        } else if (t < 16.0) {
+          const notes = [146.83, 220, 293.66, 440, 587.33];
+          triggerSynthNote(notes[stepIndex % 5], 0.14, "sawtooth", 0.06);
+        } else if (t < 24.0) {
+          const notes = [98.0, 146.83, 196.0, 246.94, 293.66];
+          triggerSynthNote(notes[stepIndex % 5], 0.24, "sine", 0.11);
+        } else {
+          const notes = [130.81, 196.0, 261.63, 392.0, 523.25];
+          triggerSynthNote(notes[stepIndex % 5], 0.22, "triangle", 0.09);
+        }
+      }
+    }
+
+    // ============================================================================
+    // 主時間軸控制與 UI 互動綁定
+    // ============================================================================
+    const themeIndicator = document.getElementById("theme-indicator");
+    const pills = Array.from(document.querySelectorAll(".pill"));
+    const scrubber = document.getElementById("scrubber");
+    const scrubberFill = document.getElementById("scrubber-fill");
+    const timeCode = document.getElementById("time-code");
+    const playBtn = document.getElementById("play-btn");
+    const restartBtn = document.getElementById("restart-btn");
+    const audioBtn = document.getElementById("audio-btn");
+
+    let isPlaying = true;
+    let isDragging = false;
+    let currentTime = 0;
+    let lastFrameTime = performance.now();
+
+    function updateHUD(t) {
+      scrubberFill.style.width = `${(clamp(t / DURATION, 0, 1) * 100).toFixed(2)}%`;
+      timeCode.textContent = `${t.toFixed(2).padStart(5, "0")}秒 / 30.00秒`;
+
+      let actIdx = 0;
+      if (t >= 24.0) {
+        actIdx = 3;
+        themeIndicator.textContent = "第四章 // 萬象歸一・多維視覺交響終章";
+      } else if (t >= 16.0) {
+        actIdx = 2;
+        themeIndicator.textContent = "第三章 // 流體有機蛻變與復古未來幻境";
+      } else if (t >= 8.0) {
+        actIdx = 1;
+        themeIndicator.textContent = "第二章 // 賽博全息數據與 3D 量子天體儀";
+      } else {
+        actIdx = 0;
+        themeIndicator.textContent = "第一章 // 包浩斯幾何構成與動能漢字排版";
+      }
+
+      pills.forEach((p, idx) => p.classList.toggle("active", idx === actIdx));
+    }
+
+    function renderFrame(t) {
+      ctx.clearRect(0, 0, W, H);
+      if (t < 8.0) {
+        renderAct1(t);
+      } else if (t < 16.0) {
+        renderAct2(t);
+      } else if (t < 24.0) {
+        renderAct3(t);
+      } else {
+        renderAct4(t);
+      }
+      updateHUD(t);
+      updateProceduralAudio(t);
+    }
+
+    function loop(now) {
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+
+      if (isPlaying && !isDragging) {
+        currentTime += dt;
+        if (currentTime > DURATION) {
+          currentTime = 0;
+        }
+      }
+
+      renderFrame(currentTime);
+      requestAnimationFrame(loop);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      playBtn.textContent = isPlaying ? "暫停 [空白鍵]" : "播放 [空白鍵]";
+    }
+
+    playBtn.addEventListener("click", togglePlay);
+    restartBtn.addEventListener("click", () => {
+      currentTime = 0;
+      isPlaying = true;
+      playBtn.textContent = "暫停 [空白鍵]";
+    });
+
+    audioBtn.addEventListener("click", () => {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      audioBtn.textContent = soundEnabled ? "合成音軌：開啟" : "合成音軌：關閉";
+      audioBtn.classList.toggle("audio-on", soundEnabled);
+    });
+
+    pills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        currentTime = parseFloat(pill.dataset.jump || "0");
+        renderFrame(currentTime);
+      });
+    });
+
+    function seekByClientX(clientX) {
+      const rect = scrubber.getBoundingClientRect();
+      const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+      currentTime = ratio * DURATION;
+      renderFrame(currentTime);
+    }
+
+    scrubber.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      seekByClientX(e.clientX);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (isDragging) seekByClientX(e.clientX);
+    });
+    window.addEventListener("pointerup", () => {
+      isDragging = false;
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
