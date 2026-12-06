@@ -12,7 +12,7 @@ description: 台灣 108 課綱特殊教育 UDL（通用學習設計）教案、I
 graph LR
     A[1. 教案 sped-108curriculum-udl-lesson-designer] --> B[2. 視覺 udl-visual-learning-support]
     B --> C{3. 載體分流}
-    C -->|網頁| D1[neurodiverse-ui-generator + pm-biaokai-web-framework]
+    C -->|網頁| D1[stitch-ui-design-loop 鎖定 DESIGN.md<br/>+ neurodiverse-ui-generator + pm-biaokai-web-framework]
     C -->|簡報| D2[apple-keynote-gsap-deck]
     C -->|影音| D3[remotion-best-practices]
     D1 & D2 & D3 --> Gate{check_quality_gate.py --mode udl}

@@ -11,7 +11,7 @@ description: PStack 嚴謹軟體工程開發與架構治理流程（需求詰問
 ```mermaid
 graph LR
     A[1. 需求詰問 interrogate] --> B[2. 架構 architect + pm-boundary-governance]
-    B --> C[3. TDD tdd + accidental-data-loss-prevention]
+    B --> C[3. 前端 stitch-ui-design-loop + 後端 tdd/防損]
     C --> Gate{check_quality_gate.py --mode code + E2E}
     Gate -->|EXIT_CODE=2| C
     Gate -->|EXIT_CODE=0| D[4. 獨立驗收 blast-radius + show-me-your-work]

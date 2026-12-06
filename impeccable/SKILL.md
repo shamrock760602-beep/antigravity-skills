@@ -8,7 +8,7 @@ description: "Design, redesign, critique, audit, polish, or animate frontend UIs
 ## 2. [Input Contract] 輸入契約與黃金範本
 - **參數與範本**：開工先 `read_file` `./references/GOLD_STANDARD.md` 與 `./references/commands-and-modes.md`。必備輸入：目標路徑（`--target <path>`）、表面模式（`Persuade`/`Operate`/`Read`/`Experience`）與指令意圖；缺參或雙指令適用時立即停止提單確認。
 ## 3. [Execution SOP] 標準執行程序
-1. **專案上下文載入**：於專案根目錄執行一次 `<skill-base-dir>/scripts/impeccable context --target <path>`（或 `.agent/skills/impeccable/scripts/impeccable`；Windows 改用 `impeccable.cmd`）；若啟動器缺席，先回報「Context loading did not run; I’ll read the existing project context directly.」再直接讀取 `PRODUCT.md` 與 `DESIGN.md`。
+1. **專案上下文與設計系統載入**：於專案根目錄執行 `<skill-base-dir>/scripts/impeccable context --target <path>`（Windows 用 `impeccable.cmd`）；若專案尚無 `DESIGN.md`，先呼叫 `stitch-ui-design-loop`（軌道 1 或軌道 2）生成並鎖定 5 章節 `DESIGN.md` 後再讀取 `PRODUCT.md` 與 `DESIGN.md`。
 2. **漸進載入 Playbook 與 Craft Floor**：依 `./references/commands-and-modes.md` 路由至 `reference/<command>.md`（新介面載入 `reference/new-work.md` 及 `new-work-world.md` / `new-work-comp.md`；評析載入 `reference/critique-rubric.md`）；編輯 UI 前必先讀取 `reference/craft-floor.md`。
 3. **設計與重設計原則**：嚴格遵守簡報美學、保留微調既有身分與文案、重設計則替換 `DESIGN.md`、裝飾僅採中性幾何符號（0 軍事／仇恨象徵），並依模式尺度實作。
 4. **實機截圖驗證**：以 `impeccable shot <page>` 檢視實際出貨尺寸畫面，集中批次修正後重檢；僅於使用者要求時修復 `CONTEXT_STALE` 漂移（標記 `auto` 者除外）。
