@@ -8,4 +8,6 @@
 ## 2. 5 章節 `DESIGN.md` 與 1:1 實作紅線
 - `DESIGN.md` 必備 5 大章節：(1) Visual Theme & Atmosphere、(2) Color Palette & Roles（含主底色、文字色、唯一信號強調色）、(3) Typography & Tabular Nums、(4) Borders, Corners & 1px Structural Gridlines、(5) Component & Dark Mode Rules，並已提交至 Git 追蹤。
 - 零歷史新視窗加頁或中英雙語切換時，100% 對齊 `DESIGN.md`（撐破 `1px` 網格次數 = 0，退回廉價藍紫漸層次數 = 0）。
+- **UDL 與 Zero-Build 相容紅線**：搭配 `neurodiverse-ui-generator` 或 `pm-boundary-governance` 時，`DESIGN.md` 必備第 6 章彈性容器規範（`min-height` 取代固定 `height`），確保切換 `tier-severe`（`>=23px`）或「繁中／EN」時撐破 `1px` 網格次數 = 0。
+- **429 與省點數降級紅線**：局部微調（`typeset`/`layout`/`quieter`/`harden`/`polish`）消耗 Stitch Credits 點數 = 0（100% 由本機 `impeccable` 執行）。
 - 交付前 100% 完成內建 Chrome `1440x900` 實機預覽、暗黑模式切換與組件對齊自查；台灣繁體中文輸出比率 100%。
