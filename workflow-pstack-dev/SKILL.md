@@ -9,13 +9,13 @@ description: PStack 嚴謹軟體工程開發與架構治理流程（需求詰問
 
 ## 2. [Input Contract] 輸入契約與黃金範本
 - **參數與範本**：須具專案路徑、驗收標準與部署環境（缺漏即依 `references/pstack-core-phases.md` 階段一停機確認）；開工 100% 對齊 `./references/GOLD_STANDARD.md`（複製舊版技術債次數 = 0）。
-- **按需載入**：執行工程五階段檢核時，讀取 `references/pstack-core-phases.md`。
+- **按需載入**：執行工程五階段檢核時，讀取 `references/pstack-core-phases.md`；實作 HTML/CSS/前端互動元件前執行 `modern-web-guidance search "<2-5字英文>"` ➔ `retrieve`，重構既有專案時先跑 `modern-web-guidance legacy-scan <path> --json`（備援 `npx.cmd --offline modern-web-guidance` 或略過不卡關；純後端與局部 Patch 免跑）。
 
 ## 3. [Execution SOP] 標準執行程序
 ```mermaid
 graph LR
-    A["1. 需求詰問與防損 (pstack-core-phases + accidental-data-loss-prevention)"] --> B["2. 邊界架構 (pm-boundary-governance)"]
-    B --> C["3. 前端 (stitch-ui-design-loop + impeccable) / 後端 (pstack-core-phases TDD + zero-cost-backend-gas)"]
+    A["1. 需求詰問與防損 (pstack-core-phases + 全域資料防損紅線)"] --> B["2. 邊界架構 (pm-boundary-governance)"]
+    B --> C["3. 前端 (內建 stitch::* 或現代前端框架) / 後端 (pstack-core-phases TDD + 輕量 Serverless API)"]
     C --> Gate{"check_quality_gate.py --mode code + E2E"}
     Gate -->|"EXIT_CODE=2"| C
     Gate -->|"EXIT_CODE=0"| D["4. 爆炸半徑與實證驗收 (pstack-core-phases + skill-independent-auditor)"]

@@ -6,7 +6,7 @@ description: "PM 邊界管理與專案治理：導入 Firebase Firestore 雲端�
 # PM 邊界管理與專案治理（Level 5 Boundary Governance）
 
 ## 1. [Trigger & Schedule] 觸發與排程介面
-- **手動觸發**：規劃新網頁專案、重構肥厚單頁 HTML（> 21 KB）、執行改版前備份／發版或進行 PM 專案邊界審查時觸發（0 元表單／電子報需求則獨立呼叫 `zero-cost-backend-gas`）。
+- **手動觸發**：規劃新網頁專案、重構肥厚單頁 HTML（> 21 KB）、執行改版前備份／發版或進行 PM 專案邊界審查時觸發（0 元表單／電子報需求則評估輕量 Serverless API，如 Apps Script 或 Cloud Functions）。
 - **排程觸發（Unattended Mode）**：定時巡檢專案邊界時，若無雙胞胎 `index.html`、`public/data/*.json` 語法正確且版號一致，僅寫入 `.handoff_state.json` 日誌；僅在連續 3 次退回仍 `FAIL` 或偵測到未授權規則異動時通報人類。
 
 ## 2. [Input Contract] 輸入契約與黃金範本

@@ -17,11 +17,13 @@ description: Level 5 獨立黑臉驗收官與機械門禁（Clean-Room Auditor &
 
 ## 3. [Execution SOP] 標準執行程序
 1. **機械門禁預檢**：執行 `python "C:\Users\User\.gemini\config\skills\skill-independent-auditor\scripts\check_quality_gate.py" "<成品路徑>" --mode <academic|udl|code|general>`，確認 `EXIT_CODE=0` 且輸出 `gate_report.json`。
-2. **切斷歷史黑臉比對**：由全新 `invoke_subagent` 僅讀取上述 3 樣檔案，逐條比對結構完整度、量化紅線（字數、文獻數、對比度、台灣用語）、是否發生「傳話遊戲縮水」或「AI 空泛套話」。
+2. **切斷歷史黑臉比對**：由全新 `invoke_subagent` 僅讀取上述 3 樣檔案，逐條比對結構完整度、量化紅線（字數、文獻數、對比度、台灣用語）、是否發生「傳話遊戲縮水」或「AI 空泛套話」。審查前端成品時，**優先依 `--mode udl` 或 `.handoff_state.json` 記錄之模式判定**（未標示時再依專案規格推斷），區分 `Showcase/Editorial`（嚴查反裝飾雜訊與 3 字級紀律）與 `UDL/Dashboard/Pedagogical`（保留無障礙鷹架、狀態徽章與視覺分塊豁免權，不設為全域死門禁）；若涉及多段捲動動畫或全螢幕視覺敘事，按需讀取 `./references/visual-qa-protocol.md` 執行進階視覺 QA。
+   - **認知配重與現場檢核（按需掛載）**：依 `--mode` 讀取 `C:\Users\User\.gemini\config\skills\skill-cognitive-counterweight\SKILL.md` 執行配重審查——`academic` 模式啟用 **Gate A（1–5 樓地基）**；`udl` 模式，或經 `workflow-pstack-dev` 產出之教學／特教互動網頁（`--mode code` 且屬 `UDL/Pedagogical` 脈絡），均啟用 **Gate B（70/30 留白）+ Gate C（現場實戰家壓力測試）**。
 3. **狀態交接輸出**：更新 `.handoff_state.json`（含 `acceptance_passed` 布林值與 `pending` 清單）。
 
 ## 4. [Independent Audit Gate] 退回迴圈規則
-- 只要任一項未達標，輸出 `VERDICT: FAIL ❌` 與具體 `[REJECT_REASON]`，退回生產端重寫（**上限 3 次迴圈，不打擾人類**）。
+- **`hard_blockers`（`HARD_REJECT`）**：機械門禁未過或客觀硬傷（如未引原典即下結論、平板音訊／權限必然翻車），輸出 `VERDICT: FAIL ❌` 與具體 `[REJECT_REASON]`，退回生產端重寫（**上限 3 次迴圈，不打擾人類**）。
+- **`soft_warnings`（`WARN_HALT`）**：屬認知配重黃燈（如高空跳層、鷹架 >75% 壓縮留白），**單一成品上限 2 則**。不自動退回重寫，改輸出 `VERDICT: WARN_HALT ⚠️` 並以單選確認單請人類拍板：`A. 採納配重修正` / `B. 刻意維持原設計並記錄理由`。
 - 全數達標始得輸出 `VERDICT: PASS ✅` 並設定 `"acceptance_passed": true`。
 
 ## 5. [Human Decision Payload] 人類決策交付物

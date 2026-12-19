@@ -14,7 +14,12 @@ import os
 import re
 import sys
 from datetime import datetime
-from typing import Any, Dict, List
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+DEFAULT_AI_POLICY_DB = Path(
+    r"C:\Users\User\.gemini\config\skills\workflow-tw-sped-research\references\tw-journal-ai-policies.json"
+)
 
 BANNED_MAINLAND_TERMS: Dict[str, str] = {
     "代碼": "程式碼",
@@ -114,7 +119,125 @@ def is_prose_paragraph(text: str) -> bool:
     return True
 
 
-def run_gate(target_path: str, mode: str, report_path: str, min_avg_chars: int = 180) -> int:
+def check_ai_disclosure_compliance(
+    handoff_state_path: Path,
+    policy_db_path: Path,
+) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    檢查 .handoff_state.json 中的 ai_usage_ledger 是否符合目標期刊 AI 規範 (Schema v1.1)。
+    回傳 {"hard_blockers": [...], "soft_warnings": [...]}，由 run_gate 併入 gate_report.json。
+    """
+    hard_blockers: List[Dict[str, Any]] = []
+    soft_warnings: List[Dict[str, Any]] = []
+
+    if not handoff_state_path.exists():
+        hard_blockers.append({
+            "paragraph_id": "GLOBAL",
+            "paragraph_index": 0,
+            "rule_type": "AI_GATE_001",
+            "offending_text": str(handoff_state_path.name),
+            "fix_instruction": "缺少 .handoff_state.json，無法驗證 AI 使用揭露紀錄。請補齊狀態檔或於單篇測試時移除 --require-ai-gate。",
+        })
+        return {"hard_blockers": hard_blockers, "soft_warnings": soft_warnings}
+
+    try:
+        state = json.loads(handoff_state_path.read_text(encoding="utf-8"))
+        policy_db = json.loads(policy_db_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        hard_blockers.append({
+            "paragraph_id": "GLOBAL",
+            "paragraph_index": 0,
+            "rule_type": "AI_GATE_006",
+            "offending_text": str(exc),
+            "fix_instruction": "請檢查 .handoff_state.json 與 tw-journal-ai-policies.json 是否為合法 UTF-8 JSON 格式。",
+        })
+        return {"hard_blockers": hard_blockers, "soft_warnings": soft_warnings}
+
+    journal_key = state.get("target_journal", "tw_tssci_default")
+    policies = policy_db.get("policies", {})
+    raw_policy = policies.get(journal_key)
+
+    if not raw_policy:
+        hard_blockers.append({
+            "paragraph_id": "GLOBAL",
+            "paragraph_index": 0,
+            "rule_type": "AI_GATE_002",
+            "offending_text": journal_key,
+            "fix_instruction": f"tw-journal-ai-policies.json 中找不到目標期刊設定：{journal_key}。請確認期刊名稱或改用 tw_tssci_default。",
+        })
+        return {"hard_blockers": hard_blockers, "soft_warnings": soft_warnings}
+
+    effective_policy = raw_policy
+    if not raw_policy.get("has_explicit_policy", True) and "tw_tssci_default" in policies:
+        effective_policy = policies["tw_tssci_default"]
+        soft_warnings.append({
+            "paragraph_id": "GLOBAL",
+            "rule_type": "AI_POLICY_FALLBACK",
+            "note": f"目標期刊「{journal_key}」查無明文 AI 條款，已改採 tw_tssci_default 保守基準，並建議投稿前向編輯部確認。",
+        })
+
+    ledger = state.get("ai_usage_ledger")
+    if not isinstance(ledger, list) or len(ledger) == 0:
+        if effective_policy.get("disclosure_required", True) or effective_policy.get("require_non_use_declaration", False):
+            hard_blockers.append({
+                "paragraph_id": "GLOBAL",
+                "paragraph_index": 0,
+                "rule_type": "AI_GATE_003",
+                "offending_text": "ai_usage_ledger=[]",
+                "fix_instruction": "ai_usage_ledger 為空。使用本管線必須如實記錄各階段 AI 輔助紀錄（若完全未使用亦須紀錄聲明）以供產出揭露聲明。",
+            })
+        return {"hard_blockers": hard_blockers, "soft_warnings": soft_warnings}
+
+    prohibited = set(effective_policy.get("prohibited_categories", []))
+    if effective_policy.get("image_ai_policy") == "prohibited":
+        prohibited.add("image_generation")
+
+    require_human = effective_policy.get("require_human_verification", True)
+    display_name = raw_policy.get("display_name", journal_key)
+
+    for idx, entry in enumerate(ledger):
+        step = entry.get("step", f"entry#{idx}")
+        cat = (entry.get("task_category") or "").strip()
+        human_check = (entry.get("human_verification_action") or "").strip()
+
+        if cat in prohibited:
+            hard_blockers.append({
+                "paragraph_id": "GLOBAL",
+                "paragraph_index": 0,
+                "rule_type": "AI_GATE_004",
+                "offending_text": f"{step}:{cat}",
+                "fix_instruction": (
+                    f"[{step}] 任務類別 '{cat}' 違反目標期刊 ({display_name}) 禁止規定。"
+                    "請改由人工重寫／重繪並更新紀錄，或更換目標期刊設定。"
+                ),
+            })
+
+        if require_human and (not human_check or "待補" in human_check or "TBD" in human_check.upper()):
+            hard_blockers.append({
+                "paragraph_id": "GLOBAL",
+                "paragraph_index": 0,
+                "rule_type": "AI_GATE_005",
+                "offending_text": f"{step}:missing_human_verification",
+                "fix_instruction": (
+                    f"[{step}] 缺少實質人類查證紀錄（human_verification_action）。"
+                    "請由作者確認並填寫具體查證方式後方可放行。"
+                ),
+            })
+
+    return {"hard_blockers": hard_blockers, "soft_warnings": soft_warnings}
+
+
+def run_gate(
+    target_path: str,
+    mode: str,
+    report_path: str,
+    min_avg_chars: int = 180,
+    handoff_path: Optional[str] = None,
+    policy_db_path: Optional[str] = None,
+    require_ai_gate: bool = False,
+    skip_ai_gate: bool = False,
+    check_crpd_terms: bool = False,
+) -> int:
     if not os.path.isfile(target_path):
         print(f"[FAIL] Target file not found: {target_path}", file=sys.stderr)
         return 2
@@ -313,6 +436,57 @@ def run_gate(target_path: str, mode: str, report_path: str, min_avg_chars: int =
                 "note": wmsg,
             })
 
+    # AI 揭露合規門禁（僅在 academic 模式且符合觸發條件時執行，不影響 general/udl/code）
+    resolved_handoff = Path(handoff_path) if handoff_path else (Path(target_path).resolve().parent / ".handoff_state.json")
+    resolved_policy_db = Path(policy_db_path) if policy_db_path else DEFAULT_AI_POLICY_DB
+    if mode == "academic" and not skip_ai_gate and (require_ai_gate or handoff_path is not None or resolved_handoff.exists()):
+        ai_res = check_ai_disclosure_compliance(resolved_handoff, resolved_policy_db)
+        for hb in ai_res["hard_blockers"]:
+            failures.append(f"[{hb['rule_type']}] {hb['fix_instruction']}")
+            hard_blockers.append(hb)
+        for sw in ai_res["soft_warnings"]:
+            warnings.append(sw["note"])
+            soft_warnings.append(sw)
+
+    if check_crpd_terms:
+        crpd_outdated_terms = {
+            "殘障": "身心障礙",
+            "智障": "智能障礙",
+            "弱智": "智能障礙",
+            "低能": "智能障礙",
+            "正常兒童": "一般發展同儕／普通班學生",
+            "正常學生": "一般發展同儕／普通班學生",
+        }
+        historical_whitelist = ("殘障福利法",)
+        quote_pattern = re.compile(r"「[^」]*」|『[^』]*』|\"[^\"]*\"")
+        for idx, block in enumerate(raw_blocks, start=1):
+            pid = f"P{idx:03d}"
+            cleaned_block = block
+            for hw in historical_whitelist:
+                cleaned_block = cleaned_block.replace(hw, "")
+            unquoted_block = quote_pattern.sub("", cleaned_block)
+            quoted_segments = " ".join(quote_pattern.findall(cleaned_block))
+
+            for bad, preferred in crpd_outdated_terms.items():
+                if bad in unquoted_block:
+                    msg = f"[{pid}] CRPD／112《特教法》人本用語違規：偵測到「{bad}」，建議改用「{preferred}」"
+                    failures.append(msg)
+                    hard_blockers.append({
+                        "paragraph_id": pid,
+                        "rule_type": "CRPD_TERM_VIOLATION",
+                        "term": bad,
+                        "fix_instruction": f"將「{bad}」替換為符合 CRPD 與 112《特教法》之「{preferred}」",
+                    })
+                elif bad in quoted_segments:
+                    wmsg = f"[{pid}] 引號內出現舊稱「{bad}」，請人工確認是否為逐字稿原話或歷史文獻原句"
+                    warnings.append(wmsg)
+                    soft_warnings.append({
+                        "paragraph_id": pid,
+                        "rule_type": "CRPD_QUOTE_REVIEW",
+                        "term": bad,
+                        "note": wmsg,
+                    })
+
     passed = len(failures) == 0
     exit_code = 0 if passed else 2
 
@@ -363,8 +537,25 @@ def main():
     parser.add_argument("--mode", choices=["general", "academic", "udl", "code"], default="general")
     parser.add_argument("--report", default="gate_report.json", help="Output path for gate_report.json")
     parser.add_argument("--min-avg-chars", type=int, default=180, help="Soft warning threshold for avg prose chars")
+    parser.add_argument("--handoff", default=None, help="Path to .handoff_state.json for AI disclosure gate")
+    parser.add_argument("--ai-policy-db", default=None, help="Path to tw-journal-ai-policies.json")
+    parser.add_argument("--require-ai-gate", action="store_true", help="Enforce AI disclosure gate in academic mode")
+    parser.add_argument("--skip-ai-gate", action="store_true", help="Bypass AI disclosure gate")
+    parser.add_argument("--check-crpd-terms", action="store_true", help="Enforce CRPD and 112 Special Education Act person-first terminology")
     args = parser.parse_args()
-    sys.exit(run_gate(args.target, args.mode, args.report, args.min_avg_chars))
+    sys.exit(
+        run_gate(
+            args.target,
+            args.mode,
+            args.report,
+            args.min_avg_chars,
+            handoff_path=args.handoff,
+            policy_db_path=args.ai_policy_db,
+            require_ai_gate=args.require_ai_gate,
+            skip_ai_gate=args.skip_ai_gate,
+            check_crpd_terms=args.check_crpd_terms,
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "updated_at": "2026-12-16",
+  "policies": {
+    "tw_tssci_default": {
+      "display_name": "臺灣 TSSCI 教育/特教期刊保守預設基準",
+      "has_explicit_policy": true,
+      "disclosure_required": true,
+      "require_non_use_declaration": false,
+      "require_human_verification": true,
+      "image_ai_policy": "prohibited",
+      "prohibited_categories": [
+        "data_fabrication",
+        "ghost_authorship",
+        "image_generation"
+      ]
+    },
+    "教育研究集刊": {
+      "display_name": "教育研究集刊 (TSSCI)",
+      "has_explicit_policy": true,
+      "disclosure_required": true,
+      "require_non_use_declaration": false,
+      "require_human_verification": true,
+      "image_ai_policy": "prohibited",
+      "prohibited_categories": [
+        "data_fabrication",
+        "ghost_authorship",
+        "image_generation"
+      ]
+    },
+    "教育科學研究期刊": {
+      "display_name": "教育科學研究期刊 (TSSCI)",
+      "has_explicit_policy": false,
+      "disclosure_required": true,
+      "require_non_use_declaration": false,
+      "require_human_verification": true,
+      "image_ai_policy": "prohibited",
+      "prohibited_categories": [
+        "data_fabrication",
+        "ghost_authorship",
+        "image_generation"
+      ]
+    },
+    "臺灣教育社會學研究": {
+      "display_name": "臺灣教育社會學研究 (TSSCI)",
+      "has_explicit_policy": false,
+      "disclosure_required": true,
+      "require_non_use_declaration": false,
+      "require_human_verification": true,
+      "image_ai_policy": "prohibited",
+      "prohibited_categories": [
+        "data_fabrication",
+        "ghost_authorship",
+        "image_generation"
+      ]
+    }
+  }
+}

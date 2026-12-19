@@ -2,21 +2,19 @@
 name: qualitative-data-analysis-tw
 description: "台灣質性資料分析與 CAQDAS 節點設計：張芬芬五階梯、潘淑滿社會空間飽和、Gioia 結構、MR-L/M/H 與 TA/CA 辨析。當要求「資料分析」、「質性編碼/譯碼」、「設計 CAQDAS 節點」、「逐字稿分析」、「主題分析/內容分析」或分析田野筆記時觸發。"
 ---
+
 # 質性研究資料分析與 CAQDAS 節點設計：TSSCI × SSCI Q1–Q2 雙軌系統
 
-## 1. [Trigger & Schedule] 觸發與排程介面
-- **手動／排程觸發**：要求質性資料分析、編碼／譯碼、CAQDAS 節點設計、逐字稿分析、主題／內容分析或分析實地筆記時啟動；排程（Unattended Mode）通過門禁後僅寫入 `.handoff_state.json`，異常或 3 次退回失敗始通報人類。
+整合**張芬芬（2010）抽象五階梯**、**潘淑滿（2022）社會空間飽和**、**鈕文英（2019）詮釋循環**、**林金定等（2005）訪談分析**與 **Gioia Data Structure**。深入分析前，請以 `read_file` 讀取 `./references/methodology_and_node_guide.md` 載入完整方法論比較矩陣與台灣術語對照表。
 
-## 2. [Input Contract] 輸入契約與黃金範本
-- **參數與範本**：開工前以 `read_file` 讀取 `./references/GOLD_STANDARD.md` 與 `./references/methodology_and_node_guide.md`；必備（1）帶時間軸引用碼之逐字稿（如 `[P01-訪02-05:12]`）或實地筆記、（2）RQs 與理論框架、（3）分析取向（CA/TA/GT）。缺關鍵輸入時立即停機並提出單／多選確認單。
+## 1. 四大方法論鐵律
+1. **五階梯 × Gioia 對齊（標準音訊逐字稿時間軸輸入）**：直接讀取 `[參與者代號-訪次/場次-MM:SS]`（如 `[P01-訪02-05:12]`、`[T01-課01-12:30]`）作為張芬芬**「階梯一文字化」**流水號引文輸入，依序爬升：
+   `階梯一文字化` ➔ `階梯二概念化（1st-Order 原生概念 ➔ 2nd-Order 次主題/類別）` ➔ `階梯三命題化（Aggregate 主軸主題/核心主旨動態命題）` ➔ `階梯四圖表化（命題檢核表 +/- 與社會空間矩陣）` ➔ `階梯五理論化`。
+2. **嚴格區辨 CA vs. TA vs. GT**：**內容分析（CA）**為準統計計次（聚焦外顯內容與百分比）；**主題分析（TA）**聚焦潛在意義組型（嚴禁以頻率決定價值，具先備理論如 SDT/CLT/UDL 者須定錨為「演繹—歸納混合之模版式主題分析」，嚴禁誤稱扎根理論 GT）。
+3. **兩層主題法則與認識論公義**：編碼樹限 `第 2 層：主軸主題（3–5 個動態微命題） ➔ 第 1 層：次主題/類別 ➔ 底層：In-vivo 原話初始代碼`（保留青少年次文化與台語語彙；人機協作研究內建 `MR-L / MR-M / MR-H` 與 `SDT-17` 節點）。
+4. **台灣正統術語**：使用 `研究參與者`、`實地筆記`、`譯碼／編碼`、`類別／類目`、`主旨／核心主題`、`反面例證`、`理論觸覺`、`深厚描述`、`信實度`。
 
-## 3. [Execution SOP] 標準執行程序
-1. **四大方法論準則**：(a) 對齊**張芬芬五階梯 × Gioia**（文字化 ➔ 1st/2nd-Order 概念化 ➔ Aggregate 命題化 ➔ 圖表化 ➔ 理論化）；(b) 嚴謹區辨 CA（外顯計次）vs. 模版式混合 TA（意義組型）vs. GT；(c) 限兩層主題樹（3–5 主軸微命題 ➔ 次主題 ➔ In-vivo 原話，內建 `MR-L/M/H` 與 `SDT-17` 節點）；(d) 100% 採用台灣術語（研究參與者、實地筆記、譯碼／編碼、反面例證、深厚描述、信實度）。
-2. **三步執行流程**：**Step 1** 典範診斷與 Miller & Crabtree 四模式路由；**Step 2** 建置四模組 CAQDAS 節點樹（A 文件變項、B 兩層實質樹＋定義＋索引、C 肢體停頓與隱喻、D 反面例證 `Ver_5.1.2 (-)` 與反身性）；**Step 3** 輸出 Gioia 對照表、張芬芬 `+/-` 命題檢核表與潘淑滿社會空間飽和矩陣（可選匯出 `.docx`/`.xlsx` 並附 `[檔案名稱](file:///...)` 連結）。
-
-## 4. [Independent Audit Gate] 獨立退回檢查迴圈
-- 存檔後執行 `python "C:\Users\User\.gemini\config\skills\skill-independent-auditor\scripts\check_quality_gate.py" "<產出檔>" --mode academic`；`EXIT_CODE=2` 強制內部重寫至 `EXIT_CODE=0`。
-- 輸出 `.handoff_state.json` 並以 `invoke_subagent`（`skill-independent-auditor`）比對 `./references/GOLD_STANDARD.md`、產出檔與 `gate_report.json`（上限 3 次）。
-
-## 5. [Human Decision Payload] 人類決策交付物
-- 交付 **≤ 3 點摘要（含編碼樹主題數與飽和狀態）**、`gate_report.json` 通過數據、`VERDICT: PASS ✅`，以及下一步選項（匯出譯碼手冊／轉入 `tw-sped-academic-writer` 撰寫結果章節）。
+## 2. 三步執行流程
+1. **Step 1（典範診斷與 Miller & Crabtree 四模式路由）**：準統計式（CA）／模版式（混合 TA）／編輯式（GT）／融入結晶式（現象學／敘事）。
+2. **Step 2（資料編目與四模組 CAQDAS 節點樹）**：輸出 **模組 A（文件變項 T1/T2/T3）**、**模組 B（兩層實質編碼樹＋操作型定義＋索引範例）**、**模組 C（非語言與隱喻節點）**、**模組 D（反面例證 `Ver_5.1.2 (-)`、雙重角色反身性與三角檢定節點）**。
+3. **Step 3（命題化與三大檢核圖表）**：輸出 **（1）Gioia 資料結構對照表**、**（2）張芬芬 `+ / -` 命題檢核表（示範以 `-` 反面例證修正命題邊界）**、**（3）潘淑滿社會空間飽和交叉矩陣**。如需匯出譯碼手冊（`.docx`/`.xlsx`），以腳本產出後存至工作區或 Artifact 目錄，並輸出 `[檔案名稱](file:///...)` 可點擊連結。

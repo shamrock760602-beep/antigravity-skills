@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pypdfium2"]
-# ///
 """Check that English text in a reading card or bilingual file exists verbatim in the PDF.
 
 Usage:
@@ -38,6 +34,10 @@ import re
 import subprocess
 import sys
 import unicodedata
+from pathlib import Path as _Path
+_venv_sp = _Path(__file__).resolve().parent.parent / '.venv' / 'Lib' / 'site-packages'
+if _venv_sp.exists() and str(_venv_sp) not in sys.path:
+    sys.path.insert(0, str(_venv_sp))
 
 
 def _clean(pages):

@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pypdf", "pypdfium2"]
-# ///
 """Add color-coded highlights with notes to a copy of a PDF.
 
 Usage:
@@ -27,6 +23,10 @@ import json
 import re
 import sys
 import unicodedata
+from pathlib import Path as _Path
+_venv_sp = _Path(__file__).resolve().parent.parent / '.venv' / 'Lib' / 'site-packages'
+if _venv_sp.exists() and str(_venv_sp) not in sys.path:
+    sys.path.insert(0, str(_venv_sp))
 
 try:
     import pypdfium2 as pdfium
