@@ -1,6 +1,6 @@
 ---
 name: qualitative-data-analysis-tw
-description: "台灣質性資料分析與 CAQDAS 節點設計：張芬芬五階梯、潘淑滿社會空間飽和、Gioia 結構、MR-L/M/H 與 TA/CA 辨析。當要求「資料分析」、「質性編碼/譯碼」、「設計 CAQDAS 節點」、「逐字稿分析」、「主題分析/內容分析」或分析田野筆記時觸發。"
+description: "台灣質性資料分析與 CAQDAS 節點設計：張芬芬五階梯、潘淑滿社會空間飽和、Gioia 結構、MR-L/M/H 與 TA/CA 辨析。當要求「資料分析」、「質性編碼/譯碼」、「設計 CAQDAS 節點」、「逐字稿分析」、「主題分析/內容分析」或分析田野筆記時觸發。不適用於量化統計檢定、文獻精讀或單純 APA 引用核對。"
 ---
 
 # 質性研究資料分析與 CAQDAS 節點設計：TSSCI × SSCI Q1–Q2 雙軌系統

@@ -1,6 +1,6 @@
 ---
 name: local-pdf-to-markdown
-description: 使用本機全域離線工具 `pdf2md`（uv + Python 3.11.18，整合 PyMuPDF4LLM 與 Docling 雙引擎）將 PDF、DOCX、PPTX、XLSX、HTML 安全轉換為 Markdown。當使用者要求「PDF 轉 Markdown」、「離線轉檔」、「掃描檔 OCR 轉 MD」、「批次轉文件為 Markdown」或「安全不外流讀取 PDF 內容」時觸發。
+description: "使用本機全域離線工具 `pdf2md`（uv + Python 3.11.18，整合 PyMuPDF4LLM 與 Docling 雙引擎）將 PDF、DOCX、PPTX、XLSX、HTML 安全轉換為 Markdown。當使用者要求「PDF 轉 Markdown」、「離線轉檔」、「掃描檔 OCR 轉 MD」、「批次轉文件為 Markdown」或「安全不外流讀取 PDF 內容」時觸發。不適用於線上文獻檢索下載（改用 taiwan-academic-pdf-retrieval）或學術內容精讀與寫作。"
 ---
 
 # Local PDF to Markdown (`pdf2md`)

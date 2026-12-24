@@ -1,6 +1,6 @@
 ---
 name: taiwan-edu-journal-reviewer
-description: "SSCI Q1-Q2/TSSCI 紅字審稿、AI 痕跡四色診斷與四階修補證據鏈系統。當要求「期刊審稿」、「檢查 AI 痕跡」、「四色標註缺失」、「魔鬼代言人抓本體/認識/方法論漏洞」、「紅字改寫」或「匯出紅字修訂對照 Word 檔」時觸發。"
+description: "SSCI Q1-Q2/TSSCI 紅字審稿、AI 痕跡四色診斷與四階修補證據鏈系統。當要求「期刊審稿」、「檢查 AI 痕跡」、「四色標註缺失」、「魔鬼代言人抓本體/認識/方法論漏洞」、「紅字改寫」或「匯出紅字修訂對照 Word 檔」時觸發。不適用於從零撰寫論文初稿（改用 match-my-writing-style）或單純文獻翻譯精讀。"
 ---
 
 # SSCI Q1–Q2 & TSSCI 編輯主委紅字審稿、AI 痕跡四色診斷與四階修補系統

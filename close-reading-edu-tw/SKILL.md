@@ -1,6 +1,6 @@
 ---
 name: close-reading-edu-tw
-description: "SSCI 期刊三層研究員精讀（L1字面防裝懂／L2段落與圖表戰術T1-T5／L3戰場定位BATTLEFIELD_CARD）、IMRaD 雙軌猜測、樂詞網辨析、PDF 四色標註、引文核對與倒金字塔導讀(.pptx)。當要求「閱讀/精讀文獻期刊」、「三層精讀/拆解段落戰術」、「典範轉移」、「IMRaD 文章猜測」、「中英對照翻譯」、「PDF 標註/引文核對」或「研討會/研究所導讀簡報」時觸發。"
+description: "SSCI 期刊三層研究員精讀（L1字面防裝懂／L2段落與圖表戰術T1-T5／L3戰場定位BATTLEFIELD_CARD）、IMRaD 雙軌猜測、樂詞網辨析、PDF 四色標註、引文核對與倒金字塔導讀(.pptx)。當要求「閱讀/精讀文獻期刊」、「三層精讀/拆解段落戰術」、「典範轉移」、「IMRaD 文章猜測」、「中英對照翻譯」、「PDF 標註/引文核對」或「研討會/研究所導讀簡報」時觸發。不適用於純離線 PDF 轉檔（改用 local-pdf-to-markdown）或紅字投稿審稿（改用 taiwan-edu-journal-reviewer）。"
 ---
 # 國際期刊三層研究員精讀、戰術解剖與動態導讀系統
 

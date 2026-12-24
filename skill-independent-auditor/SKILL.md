@@ -1,6 +1,6 @@
 ---
 name: skill-independent-auditor
-description: Level 5 獨立黑臉驗收官與機械門禁（Clean-Room Auditor & Quality Gate）。在完全切斷生產對話記憶下，僅比對 GOLD_STANDARD、新成品與 gate_report.json，執行退回迴圈（最多 3 次）。
+description: "Level 5 獨立黑臉驗收官與機械門禁（Clean-Room Auditor & Quality Gate）。在完全切斷生產對話記憶下，僅比對 GOLD_STANDARD、新成品與 gate_report.json，執行退回迴圈（最多 3 次）。不適用於生產階段初稿撰寫或自行修改程式碼。"
 ---
 
 # 獨立黑臉驗收官（Level 5 Clean-Room Auditor）

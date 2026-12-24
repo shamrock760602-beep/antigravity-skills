@@ -3,7 +3,8 @@ name: skill-repo-governance
 description: >-
   Use when auditing local Antigravity skills for health, broken links, or semantic
   ghost references, refactoring SKILL.md decoupling, or committing and pushing
-  ~/.gemini/config/skills/ to the private GitHub backup repository.
+  ~/.gemini/config/skills/ to the private GitHub backup repository. Do NOT use
+  for general application repo Git operations outside ~/.gemini/config/skills/.
 ---
 
 # Skill Repository Governance & Safe Backup

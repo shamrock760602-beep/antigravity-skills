@@ -1,6 +1,6 @@
 ---
 name: academic-borderless-critique-deck
-description: 將經事實鎖定之學術文獻評析 Markdown 與原始論文 PDF，轉換為「淡藍色、全面去邊框（Borderless）、結合原圖差異標註」之國際研討會 16:9 簡報。
+description: "將經事實鎖定之學術文獻評析 Markdown 與原始論文 PDF，轉換為「淡藍色、全面去邊框（Borderless）、結合原圖差異標註」之國際研討會 16:9 簡報。不適用於無事實鎖定之草稿或一般商業／工程簡報。"
 ---
 
 # Academic Borderless Critique Deck Skill

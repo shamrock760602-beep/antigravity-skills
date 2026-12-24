@@ -1,6 +1,6 @@
 ---
 name: universal-launcher
-description: 萬用專案啟動器（Universal Project Launcher）：自動完成目標專案確認、基礎安全掃描、建立 Python .venv 虛擬環境與安裝依賴，並生成 UTF-8（無 BOM）+ CRLF + chcp 65001 防亂碼之 launch.bat 啟動捷徑與驗證回報。當要求「建立 launch.bat」、「一鍵啟動專案」、「修復 .bat 啟動失敗或終端機亂碼」或「自動配置 .venv 啟動器」時觸發。
+description: "萬用專案啟動器（Universal Project Launcher）：自動完成目標專案確認、基礎安全掃描、建立 Python .venv 虛擬環境與安裝依賴，並生成 UTF-8（無 BOM）+ CRLF + chcp 65001 防亂碼之 launch.bat 啟動捷徑與驗證回報。當要求「建立 launch.bat」、「一鍵啟動專案」、「修復 .bat 啟動失敗或終端機亂碼」或「自動配置 .venv 啟動器」時觸發。不適用於純 Python 套件依賴管理（改用 managing-python-dependencies）或非 Windows .bat 專案。"
 ---
 
 # Universal Project Launcher（萬用專案啟動器）

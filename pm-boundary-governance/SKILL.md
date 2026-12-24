@@ -1,6 +1,6 @@
 ---
 name: pm-boundary-governance
-description: "PM 邊界管理與專案治理：導入 Firebase Firestore 雲端資料庫、資料與介面分離（輕量 1–21 KB HTML + public/data/*.json）、GEMINI.md 專案安全帶、version_manager.py 自動 pre-backup 與 Git Tag 版控，以及 Firebase Auth 權限邊界。當規劃新網頁專案、重構肥厚單頁 HTML、執行改版前備份與發版，或進行 PM 專案邊界審查時觸發。"
+description: "PM 邊界管理與專案治理：導入 Firebase Firestore 雲端資料庫、資料與介面分離（輕量 1–21 KB HTML + public/data/*.json）、GEMINI.md 專案安全帶、version_manager.py 自動 pre-backup 與 Git Tag 版控，以及 Firebase Auth 權限邊界。當規劃新網頁專案、重構肥厚單頁 HTML、執行改版前備份與發版，或進行 PM 專案邊界審查時觸發。不適用於純靜態單次腳本或無需版控／Firebase 之小型檔案處理。"
 ---
 
 # PM 邊界管理與專案治理（Level 5 Boundary Governance）

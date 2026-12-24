@@ -4,7 +4,9 @@ description: >-
   Use when retrieving, verifying, deduplicating, and archiving Chinese or English
   academic journal PDFs across OpenAlex, ERIC, UTaipei Library proxy (Airiti,
   EBSCOhost ERC, Taylor & Francis, SAGE), NCL PerioPath, TERIC, and institutional
-  repositories, or when organizing scattered local literature into a manifest.
+  repositories, or when organizing scattered local literature into a manifest. Do
+  NOT use for offline conversion of existing local PDFs (use local-pdf-to-markdown)
+  or literature close reading.
 ---
 
 # Taiwan Academic PDF Retrieval & Verification
