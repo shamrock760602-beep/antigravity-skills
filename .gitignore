@@ -7,3 +7,5 @@ __pycache__/
 output.txt
 .DS_Store
 Thumbs.db
+.cleaned_symlinks_log.txt
+.datacloud_skills_manifest

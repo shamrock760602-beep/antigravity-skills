@@ -1,10 +1,12 @@
-# 🎒 Antigravity 技能工具箱使用手冊（v5.3.0 國中生也能看懂版）
+# 🎒 Antigravity 技能工具箱使用手冊（v5.3.1 國中生也能看懂版）
 
 歡迎來到這套 **AI 技能工具箱（`antigravity-skills`）**！
 
 你可以把它想像成**玩 RPG 遊戲的冒險小隊**：
 如果什麼事都叫 AI「自由發揮」，它有時會忘記步驟、講錯術語、甚至亂改檔案。
 所以我們把複雜任務用 **「工作分析法（Task Analysis）」** 拆成一小步、一小步，做成 **2 位總管隊長（Workflows）＋ 14 位專長隊員（Skills）**，需要哪一招就叫哪一位上場！
+
+> **版號與隱私提醒**：目前正式版本為 **`v5.3.1-level5-hardened`**（早期倉庫頁首若仍顯示 `v3.0` / `Private backup`，請依 Git Tag 與本手冊為準）。若你打算 Fork 本倉庫並放進個人寫作範例或本機路徑，**請先將你的倉庫設為 Private（私人）**。
 
 ---
 
@@ -36,28 +38,37 @@
 | :--- | :--- | :--- |
 | `pm-boundary-governance` | **工地監工** | 幫網頁專案分好資料夾、做好備份與版號，避免把整個網站改壞 |
 | `managing-python-dependencies` | **工具盒整理師** | 安裝 Python 套件時放進專屬盒子（虛擬環境），不弄亂電腦 |
-| `universal-launcher` | **一鍵啟動按鈕** | 幫專案做出不會變亂碼的 `launch.bat`，點兩下就能開起來 |
-| `skill-independent-auditor` | **獨立黑臉裁判** | 切斷記憶重新驗收成品，合格才放行，不合格最多退回重做 3 次 |
+| `universal-launcher` | **一鍵啟動按鈕（僅限 Windows）** | 幫專案做出不會變亂碼的 `launch.bat`，點兩下就能開起來 |
+| `skill-independent-auditor` | **獨立黑臉裁判** | 先跑機械腳本檢查，再切斷記憶重新驗收成品；不合格最多退回 3 次，**第 3 次仍未過就交給人類決定** |
 | `skill-repo-governance` | **倉庫管理員** | 定期檢查所有 Skill 有沒有斷掉的連結、安全掃描並備份到 GitHub |
 
 ---
 
 ## 2. 怎麼用？（工作分析法：把大任務拆成小步驟）
 
-### 情境一：我要做一份「論文報告／學術研究」
+### 情境一：我要做一份「論文報告／學術研究」（完整分支流程）
 ```mermaid
 flowchart LR
-    S1["1. 找論文 PDF"] --> S2["2. 離線轉筆記"]
-    S2 --> S3["3. 拆三層重點"]
-    S3 --> S4["4. 查證不瞎掰"]
+    S0["0. 找論文＋離線轉檔"] --> S1{"1. 任務分流"}
+    S1 -->|"質性 Track A"| TA["qualitative-data-analysis-tw"]
+    S1 -->|"單一受試者 Track B"| TB["SSD 統計檢核"]
+    S1 -->|"精讀 Track C"| TC["close-reading-edu-tw"]
+    TA --> S3["3. 查證鎖定"]
+    TB --> S3
+    TC --> S3
+    S3 --> S4["4. 需挑錯？五人智囊團"]
     S4 --> S5["5. 寫稿潤色"]
-    S5 --> S6["6. 紅字審稿＋驗收"]
+    S5 --> S6["6. 紅字審稿＋黑臉裁判"]
+    S6 -.->|"選用"| Deck["淡藍色 16:9 簡報"]
 ```
-- **你只要做其中一步**：直接點名隊員。例如：
-  - 「幫我把這份 PDF **離線轉成 Markdown**」（自動叫 `local-pdf-to-markdown`）
-  - 「請用**三層精讀**拆解這篇論文」（自動叫 `close-reading-edu-tw`）
-  - 「請幫我**嚴格查證**，沒寫的就說沒提到」（自動叫 `academic-strict-grounding`）
-- **你要做整套大專案**：直接叫隊長 `workflow-tw-sped-research`，它就會照順序把隊員派上場！
+- **你只要做其中一步**：直接點名隊員，例如：
+  - 「幫我把這份 PDF **離線轉成 Markdown**」（`local-pdf-to-markdown`）
+  - 「請用**三層精讀**拆解這篇論文」（`close-reading-edu-tw`）
+  - 「幫我整理訪談逐字稿並設計編碼」（`qualitative-data-analysis-tw`）
+  - 「請用五位專家幫我想清楚這個論點有沒有漏洞」（`get-more-perspectives`）
+  - 「請幫我**嚴格查證**，沒寫的就說沒提到」（`academic-strict-grounding`）
+  - 「把已經查證好的評析筆記做成淡藍色簡報」（`academic-borderless-critique-deck`）
+- **你要做整套大專案**：直接叫隊長 `workflow-tw-sped-research`，它就會依序把上面各軌道隊員派上場！
 
 ### 情境二：我要做一個「網頁或小工具」
 ```mermaid
@@ -79,7 +90,7 @@ flowchart LR
 
 ## 3. 用了有什麼成效？（前後比一比）
 
-| 比較項目 | 沒有用 Skills 的時候 | 用了這套 v5.3.0 以後 |
+| 比較項目 | 沒有用 Skills 的時候 | 用了這套 v5.3.1 以後 |
 | :--- | :--- | :--- |
 | **準確度（防瞎掰）** | AI 偶爾會自己腦補數據或來源 | 強制先查證再下結論，沒有寫的就明講「未提及」 |
 | **安全感（防弄壞）** | 指令可能一次動到整個資料夾 | 搭配 OS Sandbox 與 `Auto` 權限，高危操作會先攔截 |
@@ -87,6 +98,18 @@ flowchart LR
 | **連結健康度** | 常留著已刪除的舊工具名稱 | **0 幽靈引用、0 失效路徑**，每次啟動乾淨不卡頓 |
 | **品質把關** | 寫完自己說「很棒」就交差 | `test_v21_gate.py` 機械檢查（6/6 通過）＋黑臉裁判複審 |
 | **回頭救檔能力** | 改壞很難救回來 | 全部交給 Git 版控，隨時可以比對差異或一鍵還原 |
+
+---
+
+## 3.5 適用邊界與誠實限制（開始用之前先知道）
+
+為了不吹牛、讓你用得安心，這套工具箱目前有 **5 個明確邊界**：
+
+1. **擅長領域偏重「文獻精讀、法制評析與質性研究」**：目前**尚未內建**通用量化統計檢定（如 ANOVA / HLM / G*Power 腳本）、完整 PRISMA 系統性回顧自動化、以及全自動 DOI 交叉校核工具。
+2. **找論文 PDF 不會硬闖付費牆**：`taiwan-academic-pdf-retrieval` 只透過合法開放取用（OA）或使用者已授權之校園代理介面下載；遇 SSO 登入或驗證碼會**暫停交給本人操作**，不繞過、不破解。
+3. **質性編碼是「輔助」，不能取代研究者自己思考**：`qualitative-data-analysis-tw` 用來協助初階整理、備忘錄與核對編碼架構，最終的詮釋、理論飽和與反身性仍由研究者本人負責。
+4. **黑臉裁判結合「外部程式檢查＋人類兜底」**：`skill-independent-auditor` 不是只靠 AI 自己評分，而是先跑確定性腳本 `check_quality_gate.py`（`EXIT_CODE=0` 才放行）；若連續退回 **3 次仍未通過**，會強制暫停並交回人類拍板。
+5. **部分工具僅限 Windows**：`universal-launcher` 專為 Windows 產生 `.bat` 啟動檔；macOS / Linux 使用者請改用原生 Shell 腳本。
 
 ---
 
@@ -107,13 +130,17 @@ flowchart LR
 
 ---
 
-## 5. 本版更新紀錄（`v5.3.0-level5-hardened`）
+## 5. 本版更新紀錄（`v5.3.1-level5-hardened`）
 
-- ✅ **新增國中生友善使用手冊（本 `README.md`）**：以工作分析法拆解步驟、成效對照與個性化指南。
-- ✅ **16/16 自有 Skills 補齊負向防誤觸描述**（Commit `b295dbc`）：大幅降低語意誤觸與多餘 Token 消耗。
-- ✅ **零幽靈引用清理**（Commit `bcf17f5`）：移除 `skill-independent-auditor` 對已刪除 `skill-cognitive-counterweight` 的失效絕對路徑，並對齊全域 `GEMINI.md` 兩大戰隊與三項認知配重定義（跳層／滿載 >75%／離地）。
-- ✅ **品質門禁驗證**：`skill-independent-auditor/scripts/tests/test_v21_gate.py` 6/6 全數通過（`EXIT=0`）。
-- ✅ **本機安全環境配合**：搭配 `agy` CLI `1.6.3`、OS Terminal Sandbox 開啟、`Auto` 權限模式、無 BOM UTF-8 `hooks.json`，以及封存目錄移出 `~/.gemini/`。
+- ✅ **回應 GitHub 外部初審回饋（`v5.3.1`）**：
+  - 補齊情境一完整分支 Mermaid 流程圖（完整串接 `qualitative-data-analysis-tw`、`get-more-perspectives` 與選用 `academic-borderless-critique-deck`）。
+  - 新增 **§3.5 適用邊界與誠實限制**（研究典範邊界、付費牆合規、質性研究者主體性、機械門禁＋3 次失敗交回人類、Windows `.bat` 平台限制）。
+  - 將本機清理日誌 `.cleaned_symlinks_log.txt` 與 `.datacloud_skills_manifest` 列入 `.gitignore` 並已自 Git 追蹤移除（保留本機檔案）。
+- ✅ **跨環境基準線校準與微創邊界收斂（`v5.3.1`）**：
+  - `match-my-writing-style`：剝離混入的高中特教教材規則、擴充 YAML 負向邊界（排除 UDL 學習單、無障礙簡報 `.pptx` 及互動式 HTML/Web App 開發），並補上正式機構名稱「臺北市聖類思實驗教育機構」（簡稱「臺北市聖類思」）。
+  - `qualitative-data-analysis-tw`：YAML 負向邊界補齊「原始影音轉錄與 ASR 口語正規化」，並新增去耦合「前置輸入檢核」條目，不寫死依賴已移除之 Skill。
+  - **門禁驗證**：全庫幽靈引用掃描 0 命中、`test_v21_gate.py` 6/6 全數通過（`EXIT_CODE=0`）。
+- ✅ **前版 `v5.3.0` 重點**：新增國中生友善 `README.md`、16/16 負向防誤觸描述（`b295dbc`）、零幽靈引用清理（`bcf17f5`）、`test_v21_gate.py` 6/6 全數通過（`EXIT=0`）。
 
 ---
 
