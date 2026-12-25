@@ -1,6 +1,6 @@
 ---
 name: get-more-perspectives
-description: "5-expert advisory panel turning jumping thinking into linear logic and spotting fractures. Use for 'what would experts think' or「多視角評估」、「五位專家會診」、「跳躍思考轉線性邏輯」、「抓出邏輯斷裂處」或壓力測試論文與決策時觸發。不適用於已定案之格式化輸出、純文件轉檔或機械性語法修正。"
+description: "五位專家會診顧問團：將跳躍式思考重構為線性論證，並精準揪出邏輯斷裂處。當要求「多視角評估」、「五位專家會診」、「跳躍思考轉線性邏輯」、「抓出邏輯斷裂處」或壓力測試論文與複雜決策時觸發。不適用於已定案之格式化輸出、純文件轉檔或機械性語法修正。"
 ---
 # Get More Perspectives (線性邏輯架構師與五位專家會診系統)
 

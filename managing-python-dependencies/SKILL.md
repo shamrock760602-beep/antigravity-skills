@@ -1,6 +1,6 @@
 ---
 name: managing-python-dependencies
-description: "Enforces strict Python dependency management rules. Prevents global pip install and uses project-specific tooling (uv, poetry, pipenv, or venv+pip). Probes environment only when installing missing packages. Do NOT use for creating Windows launch.bat wrappers (use universal-launcher) or non-Python projects."
+description: "嚴格執行 Python 專案依賴治理規範：禁止全域 pip install，一律先偵測環境並採用專案專屬工具（uv、poetry、pipenv 或 venv+pip）管理套件。當安裝缺少套件、初始化 Python 依賴環境或排查套件衝突時觸發。不適用於建立 Windows launch.bat 啟動捷徑（改用 universal-launcher）或非 Python 專案。"
 ---
 # Python 相依套件管理規範（Level 5 Dependency Governance）
 ## 1. [Trigger & Schedule] 觸發與排程介面

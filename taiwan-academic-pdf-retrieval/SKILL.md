@@ -1,12 +1,6 @@
 ---
 name: taiwan-academic-pdf-retrieval
-description: >-
-  Use when retrieving, verifying, deduplicating, and archiving Chinese or English
-  academic journal PDFs across OpenAlex, ERIC, UTaipei Library proxy (Airiti,
-  EBSCOhost ERC, Taylor & Francis, SAGE), NCL PerioPath, TERIC, and institutional
-  repositories, or when organizing scattered local literature into a manifest. Do
-  NOT use for offline conversion of existing local PDFs (use local-pdf-to-markdown)
-  or literature close reading.
+description: "中英文教育與特教學術期刊 PDF 檢索、核驗、去重與歸檔工具，支援 OpenAlex、ERIC、北市大圖書館代理（華藝 Airiti、EBSCOhost ERC、Taylor & Francis、SAGE）、國圖期刊（NCL PerioPath）、TERIC 與機構典藏，並將散落本機文獻整理為結構化清單。不適用於已下載之本機 PDF 離線轉檔（改用 local-pdf-to-markdown）或文獻內容精讀。"
 ---
 
 # Taiwan Academic PDF Retrieval & Verification
